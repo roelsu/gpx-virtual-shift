@@ -125,6 +125,9 @@
   .gear-big span { flex: 0 0 auto; font-size: 21px; color: #7d93a8; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .gear-big .gear-combo { margin-left: auto; align-self: center; flex: 0 0 auto; font-size: clamp(16px, 3.2vw, 21px); font-weight: 800; letter-spacing: .01em; color: #fbbf24; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .32); padding: 5px 11px; border-radius: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .gear-big .gear-combo[hidden] { display: none; }
+  /* 수동 앞변속 2×12단: 33T 이너 = 블루/시안, 46T 아우터 = 앰버/오렌지 */
+  .gear-big .gear-combo.ring-inner { color: #67e8f9; background: rgba(34, 211, 238, .12); border-color: rgba(34, 211, 238, .42); }
+  .gear-big .gear-combo.ring-outer { color: #fbbf24; background: rgba(251, 191, 36, .1); border-color: rgba(251, 191, 36, .32); }
   .gear-ramp { display: flex; gap: 4px; height: 42px; align-items: stretch; min-width: 0; }
   .ramp-bar { flex: 1 1 0; min-width: 0; border: 0; padding: 0; border-radius: 5px; background: var(--c); opacity: .22; transition: opacity .12s, transform .12s; }
   .ramp-bar.active { opacity: 1; transform: scaleY(1.16); box-shadow: 0 0 16px var(--c); }
@@ -137,6 +140,12 @@
   .shift-btn.plus { background: linear-gradient(180deg, #3b2a12, #26190a); color: #fbbf24; border-color: #5a3f17; }
   .shift-btn:active { transform: scale(.96); }
   .shift-hint { display: flex; justify-content: space-between; font-size: 12px; color: #7d93a8; padding: 0 4px; }
+  /* 수동 앞변속 2×12단 전용: 하단 컨트롤 행의 앞 체인링 토글 버튼 (다른 프리셋에서는 hidden) */
+  .front-shift-btn { grid-column: 1 / -1; height: 46px; border-radius: 14px; border: 1px solid #2a3d52; font-size: 15px; font-weight: 800; letter-spacing: .01em; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; white-space: nowrap; transition: transform .08s, filter .15s; }
+  .front-shift-btn[hidden] { display: none; }
+  .front-shift-btn.ring-inner { background: linear-gradient(180deg, rgba(14, 90, 140, .55), rgba(8, 47, 73, .6)); border-color: rgba(56, 189, 248, .55); color: #bae6fd; }
+  .front-shift-btn.ring-outer { background: linear-gradient(180deg, rgba(92, 61, 12, .62), rgba(46, 30, 6, .62)); border-color: rgba(251, 191, 36, .6); color: #fde68a; }
+  .front-shift-btn:active { transform: scale(.97); }
 
   .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 10px; height: 100%; min-width: 0; }
   .metric { position: relative; background: rgba(8, 13, 19, .58); border: 1px solid #182533; border-radius: 17px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; overflow: hidden; min-width: 0; }
@@ -347,6 +356,7 @@
       <div class="shift-row">
         <button id="btnDown" class="shift-btn minus" type="button" aria-label="기어 내리기 (가볍게)">−</button>
         <button id="btnUp" class="shift-btn plus" type="button" aria-label="기어 올리기 (무겁게)">+</button>
+        <button id="btnFront" class="front-shift-btn" type="button" hidden>앞 33T ↔ 46T (Z)</button>
       </div>
       <div class="shift-hint"><span>− 가볍게</span><span>무겁게 +</span></div>
     </div>
@@ -382,6 +392,7 @@
         <option value="sram">SRAM 46-33 / 10-33 (기본)</option>
         <option value="zwift">Zwift 기본 24단</option>
         <option value="sramseq">SRAM 46-33 / 10-33 시퀀셜 (16단)</option>
+        <option value="sram2x12">SRAM 46-33 / 10-33 수동 앞변속 (2×12단)</option>
       </select>
     </div>
     <div class="field">
@@ -428,7 +439,7 @@
       <h3>2. 첫 하드웨어 테스트 순서</h3>
       <ol>
         <li><b>트레이너 연결</b> → 디버그 로그에 “핸드셰이크 완료”와 1초마다 <b>HubRidingData</b>(파워·케이던스)가 찍히는지 확인합니다.</li>
-        <li><b>클릭 V2 연결</b> → 오른쪽 <b>+</b> 버튼을 한 번 누르면 기어가 <b>1단 올라가고</b>, <b>B</b> 버튼으로 <b>1단 내려가는지</b> 확인합니다.</li>
+        <li><b>클릭 V2 연결</b> → 오른쪽 <b>+</b> 버튼을 한 번 누르면 기어가 <b>1단 올라가고</b>, <b>B</b> 버튼으로 <b>1단 내려가는지</b> 확인합니다. (수동 앞변속 2×12단 세팅에서는 <b>Z</b> 버튼이 앞 체인링 33T ↔ 46T 를 오갑니다)</li>
         <li>다른 버튼이 다르게 동작하면 <b>BLE 디버그 로그</b>에서 <b>로그 복사</b>를 눌러 전달해 주세요. 수신 프레임 hex와 버튼 비트가 그대로 들어 있어 매핑을 바로 수정할 수 있습니다.</li>
         <li>경사가 바뀌는 구간에서 트레이너 저항이 따라 변하는지 확인합니다. 로그의 “트레이너 Simulation …” 줄로 전송값을 볼 수 있습니다.</li>
         <li>오른쪽 클릭 V2를 1분 가까이 손대지 않으면 55초쯤에 자동으로 <b>Pod reset 0x18</b>을 보내 깨어 있게 유지합니다. (3초마다 RideOn keepalive)</li>
@@ -437,8 +448,9 @@
       <ul>
         <li>코스 카드의 <b>지도</b>는 Leaflet + Esri World Dark Gray(다크) / OpenStreetMap(밝게) 타일로 GPX 경로와 현재 위치를 보여 줍니다. <b>전체 코스 보기</b>·<b>내 위치 따라가기</b> 버튼과 <b>타일: 다크/밝게</b> 전환을 사용할 수 있습니다.</li>
         <li>오프라인처럼 지도 타일·라이브러리를 불러오지 못하면 같은 자리에 <b>인라인 SVG 경로 폴백</b>이 자동으로 표시됩니다.</li>
-        <li>기본 기어 세팅은 <b>SRAM 46-33 / 10-33</b>(체인링 33·46T × 카세트 10-11-12-13-14-15-17-19-21-24-28-33T, 24조합을 기어비 오름차순 1~24단)이며, 설정에서 <b>SRAM 46-33 / 10-33 시퀀셜 (16단)</b> 또는 <b>Zwift 기본 24단</b>으로 바꿀 수 있습니다.</li>
+        <li>기본 기어 세팅은 <b>SRAM 46-33 / 10-33</b>(체인링 33·46T × 카세트 10-11-12-13-14-15-17-19-21-24-28-33T, 24조합을 기어비 오름차순 1~24단)이며, 설정에서 <b>SRAM 46-33 / 10-33 시퀀셜 (16단)</b> · <b>SRAM 46-33 / 10-33 수동 앞변속 (2×12단)</b> 또는 <b>Zwift 기본 24단</b>으로 바꿀 수 있습니다.</li>
         <li><b>SRAM 시퀀셜 (16단)</b>은 실차처럼 크로스체인 조합을 뺀 16단입니다. 1~9단은 33T(33×33 → 33×13), 9단 → 10단에서 앞변속이 한 번(33T → 46T) 일어나고 10~16단은 46T(46×17 → 46×10)입니다. 기어 램프 바의 9·10단 사이 구분선이 앞변속 위치이고, 프리셋을 바꾸면 현재 기어와 기어비가 가장 가까운 단수로 자동 이동합니다.</li>
+        <li><b>SRAM 수동 앞변속 (2×12단)</b>은 뒤 12단(1단 33T ~ 12단 10T)과 앞 체인링 33T(이너)/46T(아우터)를 따로 다룹니다. 뒤는 <b>+</b>/<b>B</b>(키보드 + −, ←→ ↑↓), 앞은 <b>Z</b> 버튼 또는 <b>F</b> 키·기어 카드의 <b>앞 33T ↔ 46T (Z)</b> 버튼으로 33T ↔ 46T 를 오갑니다(실차처럼 뒤 스프라켓 단수는 그대로 두고 기어비만 바뀝니다 — 예: 33×17 1.94 ↔ 46×17 2.71). 33T 이너는 블루/시안, 46T 아우터는 앰버/오렌지로 표시됩니다.</li>
       </ul>
       <h3>4. 안전장치</h3>
       <ul>
@@ -682,6 +694,7 @@ const Core = (function () {
   ]);
   var SHIFT_UP_BITS = 0x1000 | 0x2000;     // Plus (Click V2 오른쪽 포드) / ShiftUpR (Ride)
   var SHIFT_DOWN_BITS = 0x0020 | 0x0100;   // B (Click V2 오른쪽 포드) / Minus (왼쪽 포드)
+  var FRONT_SHIFT_BITS = 0x0080;           // Z (Click V2 오른쪽 포드) — 수동 2×12단 앞드레일러(33T ↔ 46T) 토글
 
   function parseKeypadFrame(bytes) {
     if (!bytes || bytes.length < 2 || bytes[0] !== 0x23) return null;
@@ -699,13 +712,14 @@ const Core = (function () {
   }
 
   // 버튼 상태 프레임을 엣지 트리거로 바꿔 '한 번 누를 때 정확히 1단' 변속하게 한다.
+  // Z(0x0080)는 frontShift(불리언)로 따로 알린다 — 뒤 기어 shift 와 독립, 같은 엣지 트리거 + debounce 적용(길게 눌러도 1회).
   function createShiftDetector(opts) {
     opts = opts || {};
     var idleResetMs = opts.idleResetMs === undefined ? 1500 : opts.idleResetMs;
     var minGapMs = opts.minGapMs === undefined ? 90 : opts.minGapMs;
-    var prevPressed = 0, lastFrameAt = -Infinity, lastShiftAt = -Infinity;
+    var prevPressed = 0, lastFrameAt = -Infinity, lastShiftAt = -Infinity, lastFrontAt = -Infinity;
     return {
-      reset: function () { prevPressed = 0; lastFrameAt = -Infinity; lastShiftAt = -Infinity; },
+      reset: function () { prevPressed = 0; lastFrameAt = -Infinity; lastShiftAt = -Infinity; lastFrontAt = -Infinity; },
       feed: function (bytes, nowMs) {
         var frame = parseKeypadFrame(bytes);
         if (!frame) return null;
@@ -724,7 +738,12 @@ const Core = (function () {
           shift = up ? 1 : -1;
           lastShiftAt = nowMs;
         }
-        return { bitmap: frame.bitmap, pressed: frame.pressed, rising: rising, events: events, shift: shift };
+        var frontShift = false;
+        if ((rising & FRONT_SHIFT_BITS) !== 0 && (nowMs - lastFrontAt) >= minGapMs) {
+          frontShift = true;
+          lastFrontAt = nowMs;
+        }
+        return { bitmap: frame.bitmap, pressed: frame.pressed, rising: rising, events: events, shift: shift, frontShift: frontShift };
       }
     };
   }
@@ -797,11 +816,27 @@ const Core = (function () {
     });
   }
   var SRAM_SEQ_GEARS = buildSramSequentialGears();
+  // 수동 앞변속 2×12단 (sram2x12): 앞 체인링 frontIdx 0=33T(이너) / 1=46T(아우터),
+  // 뒤 카세트는 1단=가장 가벼운 33T ~ 12단=가장 무거운 10T 순서(위 SRAM_CASSETTE의 역순).
+  var SRAM_2X12_CASSETTE = Object.freeze([33, 28, 24, 21, 19, 17, 15, 14, 13, 12, 11, 10]);
+  var SRAM_2X12_CHAINRINGS = Object.freeze([33, 46]);
+  function normalizeFrontIdx(v) { return Number(v) === 1 ? 1 : 0; }
+  function buildSram2x12Gears(frontIdx) {
+    var fi = normalizeFrontIdx(frontIdx);
+    var front = SRAM_2X12_CHAINRINGS[fi];
+    return SRAM_2X12_CASSETTE.map(function (cog, i) {
+      return { gear: i + 1, front: front, rear: cog, ratio: front / cog, combo: front + '×' + cog, frontIdx: fi, rearIdx: i };
+    });
+  }
+  // 기본(앞 33T 이너) 12단. 앞 46T 아우터는 buildSram2x12Gears(1) / SRAM_2X12_GEARS_OUTER.
+  var SRAM_2X12_GEARS = buildSram2x12Gears(0);
+  var SRAM_2X12_GEARS_OUTER = buildSram2x12Gears(1);
   var ZWIFT_GEARS = GEAR_RATIOS.map(function (r, i) { return { gear: i + 1, front: null, rear: null, ratio: r, combo: '' }; });
   var GEAR_PRESETS = {
     sram: { id: 'sram', label: 'SRAM 46-33 / 10-33', tag: 'SRAM 46-33 / 10-33', short: 'SRAM 12단', gears: SRAM_GEARS, cassette: SRAM_CASSETTE, chainrings: SRAM_CHAINRINGS },
     zwift: { id: 'zwift', label: 'Zwift 기본 24단', tag: 'Zwift 기본 24단', short: 'Zwift 24단', gears: ZWIFT_GEARS },
-    sramseq: { id: 'sramseq', label: 'SRAM 46-33 / 10-33 시퀀셜 (16단)', tag: 'SRAM 46-33 / 10-33 시퀀셜', short: '시퀀셜 16단', gears: SRAM_SEQ_GEARS, cassette: SRAM_CASSETTE, chainrings: SRAM_CHAINRINGS, frontShiftBefore: 10 }
+    sramseq: { id: 'sramseq', label: 'SRAM 46-33 / 10-33 시퀀셜 (16단)', tag: 'SRAM 46-33 / 10-33 시퀀셜', short: '시퀀셜 16단', gears: SRAM_SEQ_GEARS, cassette: SRAM_CASSETTE, chainrings: SRAM_CHAINRINGS, frontShiftBefore: 10 },
+    sram2x12: { id: 'sram2x12', label: 'SRAM 46-33 / 10-33 수동 앞변속 (2×12단)', tag: 'SRAM 46-33 / 10-33 수동 2×12', short: '수동 2×12', gears: SRAM_2X12_GEARS, cassette: SRAM_2X12_CASSETTE, chainrings: SRAM_2X12_CHAINRINGS, manualFront: true }
   };
   var DEFAULT_GEAR_PRESET = 'sram';
   function normalizePresetId(id) { return (typeof id === 'string' && GEAR_PRESETS[id]) ? id : DEFAULT_GEAR_PRESET; }
@@ -814,12 +849,15 @@ const Core = (function () {
   function gearPresetLabel(presetId) { return gearPreset(presetId).label; }
   function gearPresetTag(presetId) { var p = gearPreset(presetId); return p.tag || p.label; }
   function gearCount(presetId) { return gearPreset(presetId).gears.length; }
-  function gearInfo(gear, presetId) {
-    var set = gearPreset(presetId).gears;
+  // frontIdx 는 수동 앞변속 프리셋(sram2x12)에서만 사용: 0=33T(이너, 기본) / 1=46T(아우터). 다른 프리셋은 무시.
+  function gearInfo(gear, presetId, frontIdx) {
+    var preset = gearPreset(presetId);
+    var set = preset.gears;
     var g = Math.min(set.length, Math.max(1, Math.round(Number(gear) || 1)));
+    if (preset.manualFront) return (normalizeFrontIdx(frontIdx) === 1 ? SRAM_2X12_GEARS_OUTER : SRAM_2X12_GEARS)[g - 1];
     return set[g - 1];
   }
-  function gearRatio(gear, presetId) { return gearInfo(gear, presetId).ratio; }
+  function gearRatio(gear, presetId, frontIdx) { return gearInfo(gear, presetId, frontIdx).ratio; }
   // 주어진 기어비에 가장 가까운 단수 (비율의 로그거리 최소 → 기어비 '비율' 관점에서 가까운 단수)
   function nearestGearForRatio(ratio, presetId) {
     var set = gearPreset(presetId).gears;
@@ -837,6 +875,31 @@ const Core = (function () {
     var from = gearPreset(fromPresetId).gears;
     var g = Math.min(from.length, Math.max(1, Math.round(Number(gear) || 1)));
     return nearestGearForRatio(from[g - 1].ratio, toPresetId);
+  }
+  // 수동 2×12단: 주어진 기어비에 가장 가까운 (frontIdx, 뒤 단수) 조합 (33T 이너 · 46T 아우터 × 카세트 12단)
+  function nearestSram2x12ForRatio(ratio) {
+    var r = Number(ratio);
+    if (!(r > 0) || !isFinite(r)) return { frontIdx: 0, gear: 1 };
+    var best = { frontIdx: 0, gear: 1 }, bestD = Infinity;
+    for (var f = 0; f < SRAM_2X12_CHAINRINGS.length; f++) {
+      for (var i = 0; i < SRAM_2X12_CASSETTE.length; i++) {
+        var d = Math.abs(Math.log((SRAM_2X12_CHAINRINGS[f] / SRAM_2X12_CASSETTE[i]) / r));
+        if (d < bestD - 1e-12) { bestD = d; best = { frontIdx: f, gear: i + 1 }; }
+      }
+    }
+    return best;
+  }
+  // 현재 (단수, frontIdx) 상태를 다른 프리셋으로 매핑: 수동 2×12단이 끼면 (frontIdx, 단수) 조합까지, 아니면 기존 단수 매핑.
+  function mapGearStateToPreset(gear, frontIdx, fromPresetId, toPresetId) {
+    var fromPid = normalizePresetId(fromPresetId);
+    var toPid = normalizePresetId(toPresetId);
+    var cur = gearInfo(gear, fromPid, frontIdx);
+    if (fromPid === toPid) return { gear: cur.gear, frontIdx: gearPreset(toPid).manualFront ? normalizeFrontIdx(frontIdx) : 0 };
+    if (gearPreset(toPid).manualFront) {
+      var m = nearestSram2x12ForRatio(cur.ratio);
+      return { gear: m.gear, frontIdx: m.frontIdx };
+    }
+    return { gear: nearestGearForRatio(cur.ratio, toPid), frontIdx: 0 };
   }
 
   // ---------- 거리/GPX/코스 ----------
@@ -1654,7 +1717,7 @@ const Core = (function () {
     decodeRidingData: decodeRidingData, decodeHubCommand: decodeHubCommand,
     // controller
     CLICK_V2_ACTIVATION: CLICK_V2_ACTIVATION, CLICK_V2_UNLOCK_ACK: CLICK_V2_UNLOCK_ACK, CLICK_V2_POD_RESET: CLICK_V2_POD_RESET,
-    KEYPAD_BUTTONS: KEYPAD_BUTTONS, SHIFT_UP_BITS: SHIFT_UP_BITS, SHIFT_DOWN_BITS: SHIFT_DOWN_BITS,
+    KEYPAD_BUTTONS: KEYPAD_BUTTONS, SHIFT_UP_BITS: SHIFT_UP_BITS, SHIFT_DOWN_BITS: SHIFT_DOWN_BITS, FRONT_SHIFT_BITS: FRONT_SHIFT_BITS,
     parseKeypadFrame: parseKeypadFrame, createShiftDetector: createShiftDetector,
     // heart rate (표준 GATT Heart Rate Service)
     HR_MIN_BPM: HR_MIN_BPM, HR_MAX_BPM: HR_MAX_BPM, parseHeartRate: parseHeartRate, hrSummary: hrSummary,
@@ -1662,6 +1725,10 @@ const Core = (function () {
     GEAR_RATIOS: GEAR_RATIOS, GEAR_COUNT: GEAR_COUNT, gearRatio: gearRatio,
     SRAM_CASSETTE: SRAM_CASSETTE, SRAM_CHAINRINGS: SRAM_CHAINRINGS, SRAM_GEARS: SRAM_GEARS, ZWIFT_GEARS: ZWIFT_GEARS,
     SRAM_SEQ_PAIRS: SRAM_SEQ_PAIRS, SRAM_SEQ_GEARS: SRAM_SEQ_GEARS, buildSramSequentialGears: buildSramSequentialGears,
+    SRAM_2X12_CASSETTE: SRAM_2X12_CASSETTE, SRAM_2X12_CHAINRINGS: SRAM_2X12_CHAINRINGS,
+    SRAM_2X12_GEARS: SRAM_2X12_GEARS, SRAM_2X12_GEARS_OUTER: SRAM_2X12_GEARS_OUTER,
+    buildSram2x12Gears: buildSram2x12Gears, normalizeFrontIdx: normalizeFrontIdx,
+    nearestSram2x12ForRatio: nearestSram2x12ForRatio, mapGearStateToPreset: mapGearStateToPreset,
     GEAR_PRESETS: GEAR_PRESETS, DEFAULT_GEAR_PRESET: DEFAULT_GEAR_PRESET,
     buildSramGears: buildSramGears, normalizePresetId: normalizePresetId, resolveGearPreset: resolveGearPreset,
     gearPreset: gearPreset, gearPresetLabel: gearPresetLabel, gearPresetTag: gearPresetTag, gearCount: gearCount,
@@ -1708,7 +1775,7 @@ function initApp() {
   var LEGACY_STORE_KEYS = ['gpxVirtualShift.v1'];
   var settings = { riderKg: 69, bikeKg: 8, difficulty: 100, minGrade: -10, maxGrade: 15, gearPreset: Core.DEFAULT_GEAR_PRESET };
   var state = {
-    gear: 13, simMode: true, paused: false, finished: false, demo: true,
+    gear: 13, frontIdx: 0, simMode: true, paused: false, finished: false, demo: true,
     course: null, courseSource: 'demo',
     distance: 0, speed: 0, elapsed: 0, power: 0, cadence: 0, hr: 0,
     grade: 0, effGrade: 0, nextGrade: 0, lastEle: 0, riddenAscent: 0,
@@ -1734,18 +1801,34 @@ function initApp() {
       if (isFinite(saved.maxGrade)) settings.maxGrade = clamp(Number(saved.maxGrade), 0, 25);
       if (settings.minGrade >= settings.maxGrade) { settings.minGrade = -10; settings.maxGrade = 15; }
       settings.gearPreset = Core.resolveGearPreset(saved);
-      if (isFinite(saved.gear)) state.gear = clamp(Math.round(Number(saved.gear)), 1, Core.gearCount(settings.gearPreset));
+      var savedPreset = Core.gearPreset(settings.gearPreset);
+      if (savedPreset.manualFront) {
+        // 수동 앞변속 2×12단: frontIdx(0=33T 이너 / 1=46T 아우터) · rearIdx(0~11 → 뒤 1~12단) 복원
+        state.frontIdx = Core.normalizeFrontIdx(saved.frontIdx);
+        if (isFinite(saved.rearIdx)) state.gear = clamp(Math.round(Number(saved.rearIdx)) + 1, 1, Core.gearCount(settings.gearPreset));
+        else if (isFinite(saved.gear)) state.gear = clamp(Math.round(Number(saved.gear)), 1, Core.gearCount(settings.gearPreset));
+      } else {
+        state.frontIdx = 0;
+        if (isFinite(saved.gear)) state.gear = clamp(Math.round(Number(saved.gear)), 1, Core.gearCount(settings.gearPreset));
+      }
+      state.gear = clamp(state.gear, 1, Core.gearCount(settings.gearPreset));
       if (typeof saved.simMode === 'boolean') state.simMode = saved.simMode;
       if (fromLegacy) saveSettings(); // v1 → v2 키로 이전 저장 (프리셋은 SRAM 기본값)
     } catch (e) { /* 저장소가 막혀 있으면 기본값 */ }
   }
   function saveSettings() {
     try {
-      localStorage.setItem(STORE_KEY, JSON.stringify({
+      var payload = {
         riderKg: settings.riderKg, bikeKg: settings.bikeKg, difficulty: settings.difficulty,
         minGrade: settings.minGrade, maxGrade: settings.maxGrade, gearPreset: settings.gearPreset,
         gear: state.gear, simMode: state.simMode
-      }));
+      };
+      if (Core.gearPreset(settings.gearPreset).manualFront) {
+        // 수동 앞변속 2×12단: gearPreset 'sram2x12' + frontIdx + rearIdx 저장
+        payload.frontIdx = state.frontIdx ? 1 : 0;
+        payload.rearIdx = state.gear - 1;
+      }
+      localStorage.setItem(STORE_KEY, JSON.stringify(payload));
     } catch (e) { /* ignore */ }
   }
 
@@ -2028,7 +2111,7 @@ function initApp() {
   }
   function sendGearToTrainer() {
     if (!trainer.ready || !trainer.syncRx || state.simMode) return;
-    var info = Core.gearInfo(state.gear, settings.gearPreset);
+    var info = Core.gearInfo(state.gear, settings.gearPreset, state.frontIdx);
     var ratio = info.ratio;
     var bytes = Core.encodeGearCommand(ratio, settings.bikeKg, settings.riderKg);
     writeChar(trainer.syncRx, bytes, '트레이너 Physical 기어 ' + state.gear + (info.combo ? ' (' + info.combo + ')' : '') + ' (비율 ' + ratio.toFixed(2) + ')');
@@ -2113,7 +2196,7 @@ function initApp() {
     click.lastKeepaliveAt = Date.now();
     click.opened = true;
     startClickTimer();
-    log('INFO', '컨트롤러 활성화 시퀀스 전송 완료 — 이제 + (기어 업) / B (기어 다운)를 눌러 보세요. (3초마다 RideOn keepalive)');
+    log('INFO', '컨트롤러 활성화 시퀀스 전송 완료 — 이제 + (기어 업) / B (기어 다운) / Z (앞변속 · 수동 2×12단)를 눌러 보세요. (3초마다 RideOn keepalive)');
     updateConnUI();
   }
   function onClickAsyncValue(e) { onClickFrame('async', e.target.value); }
@@ -2219,7 +2302,12 @@ function initApp() {
         if (r.rising) log('INFO', '버튼 입력 → ' + r.events.join(', '));
         if (r.shift === 1) { log('INFO', '  ↳ 기어 올림 (+)'); shiftGear(1, 'click'); }
         else if (r.shift === -1) { log('INFO', '  ↳ 기어 내림 (B/−)'); shiftGear(-1, 'click'); }
-        else if (r.rising) {
+        if (r.frontShift) {
+          // Z (0x0080): 수동 앞변속 2×12단에서만 동작, 다른 프리셋은 로그만 남기고 무시
+          if (Core.gearPreset(settings.gearPreset).manualFront) { log('INFO', '  ↳ 앞변속 (Z)'); toggleFront('click'); }
+          else log('INFO', '  ↳ 앞변속(Z) 무시 — ' + Core.gearPreset(settings.gearPreset).label + ' 에서는 수동 앞변속이 없습니다 (수동 앞변속 2×12단에서 동작)');
+        }
+        if (r.shift === 0 && !r.frontShift && r.rising) {
           var un = [];
           for (var i = 0; i < r.events.length; i++) if (UNASSIGNED_NAMES.indexOf(r.events[i]) === -1) un.push(r.events[i]);
           if (un.length) log('INFO', '  ↳ 변속에 할당되지 않은 버튼: ' + un.join(', ') + ' (로그 복사해서 알려 주세요)');
@@ -2351,8 +2439,14 @@ function initApp() {
 
   // ---------- gear ----------
   function ratioColor(g, count) {
-    var n = count || Core.gearCount(settings.gearPreset);
+    var preset = Core.gearPreset(settings.gearPreset);
+    var n = count || preset.gears.length;
     var t = n > 1 ? (g - 1) / (n - 1) : 0;
+    if (preset.manualFront) {
+      // 수동 2×12단: 33T 이너 = 블루/시안 계열, 46T 아우터 = 앰버/오렌지 계열로 램프 바 색감 구분
+      if (Core.normalizeFrontIdx(state.frontIdx) === 1) return 'hsl(' + Math.round(48 - 30 * t) + ' 95% 56%)';
+      return 'hsl(' + Math.round(215 - 35 * t) + ' 90% 58%)';
+    }
     var hue = Math.round(200 - 200 * t);
     return 'hsl(' + hue + ' 88% 56%)';
   }
@@ -2362,8 +2456,10 @@ function initApp() {
     var preset = Core.gearPreset(settings.gearPreset);
     var gears = preset.gears;
     var n = gears.length;
+    var manualFront = !!preset.manualFront;
     ramp.innerHTML = '';
-    ramp.setAttribute('aria-label', '기어 선택 (1~' + n + ')');
+    var curRing = manualFront ? Core.gearInfo(state.gear, settings.gearPreset, state.frontIdx).front : 0;
+    ramp.setAttribute('aria-label', manualFront ? '뒤 기어 선택 (1~' + n + ') · 앞 ' + curRing + 'T' : '기어 선택 (1~' + n + ')');
     for (var g = 1; g <= n; g++) {
       // 시퀀셜 16단: 9단 ↔ 10단 사이 앞변속 경계 구분선
       if (preset.frontShiftBefore && g === preset.frontShiftBefore) {
@@ -2373,12 +2469,12 @@ function initApp() {
       }
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'ramp-bar';
-      var info = gears[g - 1];
+      var info = manualFront ? Core.gearInfo(g, settings.gearPreset, state.frontIdx) : gears[g - 1];
       if (preset.frontShiftBefore && g >= preset.frontShiftBefore) b.classList.add('ring-outer');
       b.setAttribute('data-gear', String(g));
       b.style.setProperty('--c', ratioColor(g, n));
-      b.setAttribute('aria-label', '기어 ' + g + (info.combo ? ' ' + info.combo : ''));
-      b.title = g + '단' + (info.combo ? ' · ' + info.combo : '') + ' (' + info.ratio.toFixed(2) + ')';
+      b.setAttribute('aria-label', (manualFront ? '뒤 기어 ' : '기어 ') + g + (info.combo ? ' ' + info.combo : ''));
+      b.title = (manualFront ? '뒤 ' : '') + g + '단' + (info.combo ? ' · ' + info.combo : '') + ' (' + info.ratio.toFixed(2) + ')';
       b.addEventListener('click', function () { setGear(Number(this.getAttribute('data-gear')), 'tap'); });
       ramp.appendChild(b);
     }
@@ -2386,7 +2482,9 @@ function initApp() {
   function renderGear() {
     var pid = settings.gearPreset;
     var preset = Core.gearPreset(pid);
-    var info = Core.gearInfo(state.gear, pid);
+    var manualFront = !!preset.manualFront;
+    if (!manualFront) state.frontIdx = 0;
+    var info = Core.gearInfo(state.gear, pid, state.frontIdx);
     setText($('gearNum'), String(state.gear));
     setText($('gearTotal'), '/ ' + preset.gears.length);
     setText($('gearRatio'), info.ratio.toFixed(2));
@@ -2395,9 +2493,23 @@ function initApp() {
     if (comboEl) {
       if (info.combo) comboEl.textContent = info.combo;
       comboEl.hidden = !info.combo;
+      comboEl.classList.toggle('ring-inner', manualFront && state.frontIdx === 0);
+      comboEl.classList.toggle('ring-outer', manualFront && state.frontIdx === 1);
+      if (manualFront) comboEl.title = info.front + 'T ' + (state.frontIdx ? '아우터' : '이너') + ' 체인링';
+      else comboEl.removeAttribute('title');
+    }
+    var fb = $('btnFront');
+    if (fb) {
+      fb.hidden = !manualFront;
+      fb.classList.toggle('ring-inner', manualFront && state.frontIdx === 0);
+      fb.classList.toggle('ring-outer', manualFront && state.frontIdx === 1);
+      fb.setAttribute('aria-pressed', manualFront && state.frontIdx === 1 ? 'true' : 'false');
+      fb.title = manualFront ? '앞 체인링: 현재 ' + info.front + 'T (' + (state.frontIdx ? '아우터' : '이너') + ') — 누르거나 F 키' : '';
     }
     var ramp = $('gearRamp');
     if (!ramp) return;
+    ramp.classList.toggle('ring-inner', manualFront && state.frontIdx === 0);
+    ramp.classList.toggle('ring-outer', manualFront && state.frontIdx === 1);
     var bars = ramp.querySelectorAll('.ramp-bar');
     for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('active', i === state.gear - 1);
   }
@@ -2409,31 +2521,60 @@ function initApp() {
       return;
     }
     var prev = state.gear;
+    var manualFront = !!Core.gearPreset(settings.gearPreset).manualFront;
     state.gear = next;
     saveSettings();
     renderGear();
     if (!state.simMode) sendGearToTrainer();
-    var info = Core.gearInfo(next, settings.gearPreset);
-    log('INFO', '기어 ' + prev + ' → ' + next + (info.combo ? ' (' + info.combo + ')' : '') + ' (기어비 ' + info.ratio.toFixed(2) + ')' + (source === 'key' ? ' [키보드]' : source === 'click' ? ' [클릭 V2]' : ''));
+    var info = Core.gearInfo(next, settings.gearPreset, state.frontIdx);
+    log('INFO', (manualFront ? '뒤 기어 ' : '기어 ') + prev + ' → ' + next + (info.combo ? ' (' + info.combo + ')' : '') + ' (기어비 ' + info.ratio.toFixed(2) + ')' + (source === 'key' ? ' [키보드]' : source === 'click' ? ' [클릭 V2]' : ''));
   }
   function shiftGear(delta, source) { setGear(state.gear + delta, source); }
+  // 수동 앞변속 2×12단: 33T(이너) ↔ 46T(아우터) 토글 — 뒤 스프라켓 단수는 그대로, 기어비만 바뀐다 (보상 시프트 없음)
+  function toggleFront(source) {
+    var preset = Core.gearPreset(settings.gearPreset);
+    if (!preset.manualFront) {
+      log('INFO', '앞변속(Z) 무시 — ' + preset.label + ' 에서는 수동 앞변속이 없습니다 (수동 앞변속 2×12단에서 동작)');
+      return false;
+    }
+    var prevIdx = state.frontIdx ? 1 : 0;
+    var prevRing = preset.chainrings[prevIdx];
+    state.frontIdx = prevIdx ? 0 : 1;
+    saveSettings();
+    buildRamp();
+    renderGear();
+    if (!state.simMode) sendGearToTrainer();
+    var info = Core.gearInfo(state.gear, settings.gearPreset, state.frontIdx);
+    log('INFO', '앞변속(Z): ' + prevRing + 'T → ' + info.front + 'T (' + info.combo + ' · ' + info.ratio.toFixed(2) + ')' +
+      (source === 'key' ? ' [키보드 F]' : source === 'click' ? ' [클릭 V2]' : source === 'button' ? ' [버튼]' : ''));
+    return true;
+  }
   function applyGearPreset(id, notify) {
     var prevPid = settings.gearPreset;
     var prevGear = state.gear;
-    var prevInfo = Core.gearInfo(prevGear, prevPid);
+    var prevFrontIdx = state.frontIdx;
+    var prevInfo = Core.gearInfo(prevGear, prevPid, prevFrontIdx);
     var pid = Core.normalizePresetId(id);
     var preset = Core.gearPreset(pid);
     settings.gearPreset = pid;
     var sel = $('gearPreset'); if (sel) sel.value = pid;
     setText($('gearPresetNote'), preset.short);
     // 새 프리셋 단수 범위로 clamp + 기어비가 가장 비슷한 단수로 매핑 (24단 ↔ 16단)
-    state.gear = clamp(Core.mapGearToPreset(prevGear, prevPid, pid), 1, Core.gearCount(pid));
+    var mappedGear = Core.mapGearToPreset(prevGear, prevPid, pid);
+    var mappedFront = 0;
+    if (preset.manualFront || Core.gearPreset(prevPid).manualFront) {
+      // 수동 2×12단이 끼면 기어비가 가장 가까운 (frontIdx, 뒤 단수) 조합으로 매핑
+      var mapped = Core.mapGearStateToPreset(prevGear, prevFrontIdx, prevPid, pid);
+      mappedGear = mapped.gear; mappedFront = mapped.frontIdx;
+    }
+    state.gear = clamp(mappedGear, 1, Core.gearCount(pid));
+    state.frontIdx = mappedFront ? 1 : 0;
     buildRamp();
     saveSettings();
     renderGear();
     if (!state.simMode) sendGearToTrainer();
-    var info = Core.gearInfo(state.gear, pid);
-    log('INFO', '기어 세팅 변경: ' + preset.label + ' · ' + state.gear + '단 ' + (info.combo ? info.combo + ' ' : '') + '(기어비 ' + info.ratio.toFixed(2) + ')' + (state.gear !== prevGear || pid !== prevPid ? ' · 이전 ' + prevGear + '단 ' + prevInfo.ratio.toFixed(2) + ' → 가장 가까운 기어비 단수' : ''));
+    var info = Core.gearInfo(state.gear, pid, state.frontIdx);
+    log('INFO', '기어 세팅 변경: ' + preset.label + ' · ' + state.gear + '단 ' + (info.combo ? info.combo + ' ' : '') + '(기어비 ' + info.ratio.toFixed(2) + ')' + (state.gear !== prevGear || pid !== prevPid || state.frontIdx !== prevFrontIdx ? ' · 이전 ' + prevGear + '단 ' + prevInfo.ratio.toFixed(2) + ' → 가장 가까운 기어비 기어' : ''));
     if (notify) toast('기어 세팅: ' + preset.label);
     updateReadouts();
   }
@@ -2809,7 +2950,7 @@ function initApp() {
   }
   function pushSample(at) {
     if (!state.course) return;
-    var ratio = Core.gearInfo(state.gear, settings.gearPreset).ratio;
+    var ratio = Core.gearInfo(state.gear, settings.gearPreset, state.frontIdx).ratio;
     state.samples.push({
       t: state.elapsed, timeMs: state.startTimeMs + Math.round(state.elapsed * 1000),
       dist: state.distance, lat: at.lat, lon: at.lon, ele: at.ele,
@@ -2840,7 +2981,7 @@ function initApp() {
     state.nextGrade = Core.gradeOver(course, state.distance, 500);
 
     if (state.simMode) {
-      var ratio = Core.gearInfo(state.gear, settings.gearPreset).ratio;
+      var ratio = Core.gearInfo(state.gear, settings.gearPreset, state.frontIdx).ratio;
       var rawCad = Core.cadenceFor(state.speed, ratio);
       var p = 172 + 14 * Math.sin(state.elapsed / 9) + 6 * Math.sin(state.elapsed / 2.3);
       if (state.grade > 3) p += 12;
@@ -3050,6 +3191,9 @@ function initApp() {
       e.preventDefault(); shiftGear(1, 'key');
     } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === '-' || e.key === '_') {
       e.preventDefault(); shiftGear(-1, 'key');
+    } else if (e.key === 'f' || e.key === 'F') {
+      // 수동 앞변속 2×12단: F 키로 앞 체인링 33T ↔ 46T 토글 (다른 프리셋에서는 무시)
+      if (Core.gearPreset(settings.gearPreset).manualFront) { e.preventDefault(); toggleFront('key'); }
     } else if (e.key === ' ') {
       e.preventDefault(); togglePause();
     }
@@ -3104,6 +3248,7 @@ function initApp() {
     $('simToggle').addEventListener('change', function () { setSimMode(this.checked); });
     $('btnUp').addEventListener('click', function () { shiftGear(1, 'button'); });
     $('btnDown').addEventListener('click', function () { shiftGear(-1, 'button'); });
+    $('btnFront').addEventListener('click', function () { toggleFront('button'); });
     $('btnDemo').addEventListener('click', function () { loadDemo(); toast('데모 코스 로드'); });
     $('btnPause').addEventListener('click', togglePause);
     $('btnReset').addEventListener('click', function () { resetRide(false); });
@@ -3187,7 +3332,7 @@ function initApp() {
       core: Core, state: state, settings: settings, map: mapState, hrm: hrm,
       api: {
         connectHr: connectHr, disconnectHr: disconnectHr, hrFresh: hrFresh,
-        shiftGear: shiftGear, setGear: setGear, setSimMode: setSimMode, stepRide: stepRide, resetRide: resetRide,
+        shiftGear: shiftGear, setGear: setGear, toggleFront: toggleFront, setSimMode: setSimMode, stepRide: stepRide, resetRide: resetRide,
         loadDemo: loadDemo, loadGPXFile: loadGPXFile, saveFIT: saveFIT, saveTCX: saveTCX, saveCSV: saveCSV, buildRideObject: buildRideObject, downloadBytes: downloadBytes,
         effectiveTrainerGrade: effectiveTrainerGrade, togglePause: togglePause, renderProfile: renderProfile,
         applyGearPreset: applyGearPreset, setMapFollow: setMapFollow, fitCourse: fitCourse, applyTileStyle: applyTileStyle,

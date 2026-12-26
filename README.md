@@ -33,8 +33,9 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
   - **`SRAM 46-33 / 10-33` (기본값)**: SRAM AXS 12단 카세트 XG-1270 10-33T `10-11-12-13-14-15-17-19-21-24-28-33` × 체인링 33T(이너)/46T(아우터) = 24개 조합을 기어비(`front / rear`) 오름차순으로 1~24단에 매핑. `1단 33×33 = 1.00` ~ `24단 46×10 = 4.60` (예: `15단 46×17 = 2.71`). 현재 기어 카드에 **앞×뒤 조합(`46×19`)과 기어비(`2.42`)**를 함께 표시
   - **`Zwift 기본 24단`**: 기존 Zwift 가상 기어비 0.75 ~ 5.49
   - **`SRAM 46-33 / 10-33 시퀀셜 (16단)`**: 실차처럼 크로스체인 조합을 뺀 16단. `1~9단 33T(33×33 → 33×13)` → 9단→10단에서 앞변속 1회(`33T → 46T`, +6.7%) → `10~16단 46T(46×17 → 46×10)`. `9단 33×13 = 2.54`, `10단 46×17 = 2.71`. 기어 카드의 `/ 24` 표기와 기어 램프 바(24칸/16칸, 9단|10단 사이 앞변속 구분선+아우터 46T 구간 앰버 톤)가 프리셋에 따라 동적으로 바뀝니다. 프리셋을 전환하면 현재 기어비와 가장 가까운(비율의 로그거리 최소) 새 프리셋 단수로 자동 매핑되며 새 최대 단수로 clamp됩니다(예: 24단 15단 46×17 → 16단 10단 46×17, 24단 24단 46×10 → 16단 16단)
+  - **`SRAM 46-33 / 10-33 수동 앞변속 (2×12단)` (id `sram2x12`)**: 뒤 12단(`1단 33T(가벼움) → 12단 10T(무거움)`: `33-28-24-21-19-17-15-14-13-12-11-10`)과 앞 체인링을 따로 다루는 순수 실차 수동 방식. `frontIdx 0 = 33T(이너 / 블루·시안)` · `1 = 46T(아우터 / 앰버·오렌지)`. 뒤는 **`+`(0x1000)/`ShiftUpR`(0x2000)** 로 무겁게(`rearIdx + 1`), **`B`(0x0020)/`Minus`(0x0100)** 로 가볍게(`rearIdx - 1`, 1~12단 clamp). **`Z`(0x0080)** 버튼은 앞드레일러 `33T ↔ 46T` 토글(엣지 트리거 + 90ms debounce, 길게 눌러도 1회, 다른 3개 프리셋에서는 로그만 남기고 무시). 보상 시프트 없이 뒤 단수는 그대로 두고 기어비만 바뀝니다(예: `33×17` 1.94 → `46×17` 2.71, 디버그 로그 `앞변속(Z): 33T → 46T (46×17 · 2.71)`). 기어 카드는 뒤 단수 `/ 12` + 조합 배지(`33×17`/`46×17`)이며 33T 이너는 시안, 46T 아우터는 앰버로 램프 바 색과 함께 구분됩니다. `sram2x12` 모드에서만 하단 컨트롤 행에 **`앞 33T ↔ 46T (Z)`** 버튼이 보이고(터치/클릭, 키보드 **`F`** 키도 동작) 기어 카드 크기 변동은 0px입니다. `gpxVirtualShift.v2`에 `gearPreset:'sram2x12'`, `frontIdx`, `rearIdx` 저장/복원. 프리셋 전환은 기어비가 가장 가까운 `(frontIdx, 뒤 단수)` 조합으로 매핑됩니다(예: `sram` 15단 46×17 → `sram2x12` 6단 아우터, 왕복 매핑 일치)
   - 구버전(`gpxVirtualShift.v1`) 저장값은 v2 키로 이전되며, 프리셋이 없던 기존 사용자도 새 기본값 SRAM으로 자연스럽게 전환됩니다
-- 가상 기어 24단(또는 시퀀셜 16단) + 기어 램프(탭으로 바로 선택) + 큰 `−`/`+` 버튼 + 키보드 ←→ / ↑↓ / + − (Space: 일시정지)
+- 가상 기어 24단(또는 시퀀셜 16단 / 수동 2×12단) + 기어 램프(탭으로 바로 선택) + 큰 `−`/`+` 버튼 + 키보드 ←→ / ↑↓ / + − (수동 2×12단: `F` 앞변속, Space: 일시정지)
 - 레이아웃: 기어 큰 숫자는 2자리 폭 고정(`width: 1.95ch`, `tabular-nums`, 우측 정렬)이라 `9`→`10` 전환에도 기어 카드 폭·`/ 24` 위치·조합 배지(`33×17`/`46×21`) 위치가 1px도 흔들리지 않음. 메인 그리드 컬럼은 `minmax(0, …)`, 카드·그리드 아이템은 `min-width: 0`으로 768·820·1024 폭에서 가로 오버플로우 없음. 고도 프로파일 x축 마지막 눈금이 끝 거리 라벨(`9.91 km`)과 겹치면 그 눈금 숫자를 생략
 - 라이더 69 kg / 자전거 8 kg, 트레이너 난이도 25~100%(기본 100%), 경사 클램프 최소 −10% / 최대 +15% (localStorage 저장)
 - **`라이딩 저장 (.fit)` (기본 버튼)** — Garmin FIT SDK 2.x 규격의 **FIT Activity 파일을 브라우저에서 직접 생성**합니다(외부 CDN·WASM 의존성 0). 14바이트 헤더(protocol `0x20`, profile `2132` = 21.32, `data_size`, `".FIT"`, 헤더 CRC-16) + `file_id`(0) → `event`(21, timer start) → 1 Hz `record`(20) → `event`(21, timer stop_all) → `lap`(19) → `session`(18) → `activity`(34) + 파일 끝 CRC-16. 파일명 `gpx-vshift-YYYYMMDD-HHMM.fit`, 샘플 수·바이트 크기·CRC16은 BLE 디버그 로그에 남습니다. 가민 커넥트·스트라바·Intervals.icu 업로드용이며, `file_id` 는 Garmin FIT Cookbook과 같이 정직하게 `manufacturer=255`(development) · `product=1` · `serial_number=0x47505853`으로 기록합니다(Garmin 제품 사칭 없음)
@@ -53,7 +54,7 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 | HubCommand Simulation `0x04` field 4 | InclineX100=2 (sint32 ZigZag, %×100), CWa=3 (5100), Crr=4 (400) | Makinolo, swift-gears `flatRoad`, qdomyos 예시 `04 22 02 10 1A`(ZigZag 26 → 0.13%) |
 | Click V2 활성화 | `52 69 64 65 4F 6E 02 03` → `00 08 00` → `00 08 10` → (300ms) `FF 04 00` | zwiftboard, ClickTamer, FreeShift, openzclick |
 | keepalive / 유휴 리셋 | 3초마다 `RideOn`, Async 프레임 55초 없으면 `18`(Pod reset), 15초 무응답 시 재연결 | qdomyos PR #4743/#5551, zwiftboard, FreeShift |
-| 키패드 `0x23` | field1 = 32bit 비트맵(active-low, 0=눌림): `+`=0x1000, `B`=0x0020, `A/Y/Z`=0x10/0x40/0x80, `Minus`=0x0100 | Makinolo "Zwift Ride protocol", openzclick 실측 캡처, FreeShift |
+| 키패드 `0x23` | field1 = 32bit 비트맵(active-low, 0=눌림): `+`=0x1000, `B`=0x0020, `A/Y/Z`=0x10/0x40/0x80, `Minus`=0x0100 (`Z`=수동 2×12단 앞변속 토글) | Makinolo "Zwift Ride protocol", openzclick 실측 캡처, FreeShift |
 | Zwift 24단 기어비 | 0.75 0.87 0.99 1.11 1.23 1.38 1.53 1.68 1.86 2.04 2.22 2.40 2.61 2.82 3.03 3.24 3.49 3.74 3.99 4.24 4.54 4.84 5.14 5.49 | Zwift Insider, SHIFTR, swift-gears |
 | SRAM XG-1270 10-33T 카세트 | 10-11-12-13-14-15-17-19-21-24-28-33 (12단) | SRAM 공식 스펙, HLC / True Bicycles / Bikeinn 카탈로그 |
 | Heart Rate Service `0x180D` / Heart Rate Measurement `0x2A37` | flags bit0: 0 → uint8 HR @1, 1 → uint16 LE HR @1..2 (bit1–2 센서 접촉, bit3 Energy, bit4 RR) | Bluetooth SIG GATT Specification Supplement / Heart Rate Service 1.0 |
@@ -65,7 +66,7 @@ python3 tests/test_all.py
 ```
 
 - esprima 4.0.1 로 `<script>` 구문 검사
-- QuickJS 로 Core(순수 함수) 실행 후 197개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, **FIT Activity 바이너리 — 헤더·헤더/파일 CRC-16·정의/데이터 메시지·scale/offset/semicircles/epoch 역변환·무효 센티널·normalized_power**, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, **시퀀셜 16단 테이블·앞변속 1회(9단 33×13 → 10단 46×17)·크로스체인 제외·최대단 clamp·기어비 최근접 매핑**, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
+- QuickJS 로 Core(순수 함수) 실행 후 238개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, **FIT Activity 바이너리 — 헤더·헤더/파일 CRC-16·정의/데이터 메시지·scale/offset/semicircles/epoch 역변환·무효 센티널·normalized_power**, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, **시퀀셜 16단 테이블·앞변속 1회(9단 33×13 → 10단 46×17)·크로스체인 제외·최대단 clamp·기어비 최근접 매핑**, **수동 2×12단 프리셋·33T/46T 앞변속·Z(0x0080) 엣지/debounce·(frontIdx, 단수) 왕복 매핑·GearRatioX10000**, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
 - `tests/test_all.py` 에 자체 엄격 FIT 디코더를 포함해 바이트 단위로 검증하며, Garmin 공식 `garmin-fit-sdk` · `fitparse` 가 설치되어 있으면 같은 파일을 두 디코더로도 교차 파싱합니다(2026-12-26: garmin-fit-sdk 21.223.0 `check_integrity()` 통과·decode 오류 0건, fitparse 1.2.0 파싱 성공). 결과 파일: `tests/sample_output.tcx`, `tests/sample_output.csv`, `tests/sample_output.fit`
 
 ## 알려진 한계 (v2)
