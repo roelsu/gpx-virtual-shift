@@ -5,7 +5,7 @@
 **라이브 주소:** https://roelsu.github.io/gpx-virtual-shift/
 
 `index.html` 하나로 동작하는 **Zwift Click V2 + Wahoo KICKR Move(Zwift Cog) 가상변속 + GPX 코스 따라가기** Web Bluetooth 앱입니다.
-지도(Leaflet + OpenStreetMap/CARTO 타일)만 CDN에서 불러오고, 지도 타일·라이브러리를 못 불러오는 오프라인 환경에서는 같은 자리에 **인라인 SVG 경로 폴백**이 자동으로 표시됩니다. 그 밖의 UI·데모(시뮬레이션) 주행은 외부 의존 없이 그대로 동작합니다.
+지도(Leaflet + Esri 다크 / OpenStreetMap 타일)만 CDN에서 불러오고, 지도 타일·라이브러리를 못 불러오는 오프라인 환경에서는 같은 자리에 **인라인 SVG 경로 폴백**이 자동으로 표시됩니다. 그 밖의 UI·데모(시뮬레이션) 주행은 외부 의존 없이 그대로 동작합니다.
 
 ## 여는 방법
 
@@ -25,7 +25,7 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 - 상단 연결 바: 트레이너 연결 · 클릭 V2 연결 · 시뮬레이션 모드 토글(기본 ON, 장비 없이 데모 주행)
 - GPX 불러오기(`<input type=file accept=".gpx">`) + 내장 데모 코스(**실제 남산 순환로 근사**: 소월로 → 장충단로 → 퇴계로 → 소파로, **약 9.91 km, +232 m, −7.3% ~ +7.9%**, 회현 37.5604,126.9755 출발)
 - Haversine 거리 → 5 m 리샘플 → 고도·경사 평활화(±25 m 중심차분, ±20 m 이동평균) → SVG 고도 프로파일 + 실시간 위치 마커
-- **코스 지도 (Leaflet 1.9.4 + CARTO Dark Matter/Voyager 타일, © OpenStreetMap © CARTO)**: GPX 경로 폴리라인 + 실시간 이동 마커, `전체 코스 보기` · `내 위치 따라가기` 버튼, `타일: 다크/밝게` 전환. 아이패드 가로 화면에서는 고도 프로파일과 지도가 2단으로 나란히, 세로·모바일에서는 세로 1단으로 표시
+- **코스 지도 (Leaflet 1.9.4 + Esri World Dark Gray 다크 타일·Reference 라벨 / OpenStreetMap 표준 밝은 타일)**: GPX 경로 폴리라인 + 실시간 이동 마커, `전체 코스 보기` · `내 위치 따라가기` 버튼, `타일: 다크/밝게` 전환. 아이패드 가로 화면에서는 고도 프로파일과 지도가 2단으로 나란히, 세로·모바일에서는 세로 1단으로 표시
 - **오프라인 SVG 경로 폴백**: Leaflet 로드 실패·오프라인(`navigator.onLine === false`)·타일 7초 무응답이면 지도 자리에 인라인 SVG 경로(시작·끝·현재 위치)가 자동 표시
 - 실시간 계기판: 파워·케이던스·심박·가상 속도·경사도·경과 시간, 현재/다음 500m 경사, 진행/남은 거리, 고도, 주행 누적 상승
 - **기어 세팅 프리셋 (설정에서 전환, localStorage `gpxVirtualShift.v2`에 저장)**
@@ -72,4 +72,4 @@ python3 tests/test_all.py
 
 ## 라이선스 / 사용
 
-개인용 프로토타입입니다. `index.html`을 그대로 호스팅하며, 지도 라이브러리(Leaflet, BSD-2-Clause)와 타일(© OpenStreetMap contributors, © CARTO) 외에는 외부 라이브러리를 사용하지 않습니다.
+개인용 프로토타입입니다. `index.html`을 그대로 호스팅하며, 지도 라이브러리(Leaflet, BSD-2-Clause)와 타일(© Esri — Esri, DeLorme, NAVTEQ / © OpenStreetMap contributors) 외에는 외부 라이브러리를 사용하지 않습니다.

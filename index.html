@@ -414,7 +414,7 @@
       </ol>
       <h3>3. 지도 · 기어 세팅</h3>
       <ul>
-        <li>코스 카드의 <b>지도</b>는 Leaflet + OpenStreetMap/CARTO 타일로 GPX 경로와 현재 위치를 보여 줍니다. <b>전체 코스 보기</b>·<b>내 위치 따라가기</b> 버튼과 <b>타일: 다크/밝게</b> 전환을 사용할 수 있습니다.</li>
+        <li>코스 카드의 <b>지도</b>는 Leaflet + Esri World Dark Gray(다크) / OpenStreetMap(밝게) 타일로 GPX 경로와 현재 위치를 보여 줍니다. <b>전체 코스 보기</b>·<b>내 위치 따라가기</b> 버튼과 <b>타일: 다크/밝게</b> 전환을 사용할 수 있습니다.</li>
         <li>오프라인처럼 지도 타일·라이브러리를 불러오지 못하면 같은 자리에 <b>인라인 SVG 경로 폴백</b>이 자동으로 표시됩니다.</li>
         <li>기본 기어 세팅은 <b>SRAM 46-33 / 10-33</b>(체인링 33·46T × 카세트 10-11-12-13-14-15-17-19-21-24-28-33T, 24조합을 기어비 오름차순 1~24단)이며, 설정에서 <b>Zwift 기본 24단</b>으로 바꿀 수 있습니다.</li>
       </ul>
@@ -431,7 +431,7 @@
     </div>
   </details>
 
-  <footer class="foot">개인용 프로토타입 v2 · 지도 Leaflet + OpenStreetMap/CARTO (오프라인 SVG 경로 폴백) · 게임·BLE 프로토콜은 외부 라이브러리 없음 · 페이지를 닫으면 연결이 끊깁니다</footer>
+  <footer class="foot">개인용 프로토타입 v2 · 지도 Leaflet + Esri/OpenStreetMap 타일 (오프라인 SVG 경로 폴백) · 게임·BLE 프로토콜은 외부 라이브러리 없음 · 페이지를 닫으면 연결이 끊깁니다</footer>
 </div>
 <noscript><div style="padding:20px;color:#fbbf24">이 앱은 JavaScript가 필요합니다.</div></noscript>
 
@@ -1805,7 +1805,7 @@ function initApp() {
     updateReadouts();
   }
 
-  // ---------- map (Leaflet + OpenStreetMap/CARTO 타일, 타일이 안 되면 인라인 SVG 경로 폴백) ----------
+  // ---------- map (Leaflet + Esri/OpenStreetMap 타일, 타일이 안 되면 인라인 SVG 경로 폴백) ----------
   var LEAFLET_VERSION = '1.9.4';
   var LEAFLET_JS_URLS = [
     'https://unpkg.com/leaflet@' + LEAFLET_VERSION + '/dist/leaflet.js',
@@ -1815,12 +1815,24 @@ function initApp() {
     'https://unpkg.com/leaflet@' + LEAFLET_VERSION + '/dist/leaflet.css',
     'https://cdn.jsdelivr.net/npm/leaflet@' + LEAFLET_VERSION + '/dist/leaflet.css'
   ];
+  // 타일: 다크 = Esri World Dark Gray Base(+Reference 라벨), 밝게 = OpenStreetMap 표준 타일 (둘 다 API 키 없이 동작)
   var TILE_STYLES = {
-    dark: { label: '다크', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: 'abcd', maxZoom: 20 },
-    light: { label: '밝게', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }
+    dark: {
+      label: '다크',
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      labelsUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+      attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+      maxNativeZoom: 16, maxZoom: 19
+    },
+    light: {
+      label: '밝게',
+      url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      attribution: '&copy; OpenStreetMap contributors',
+      maxNativeZoom: 19, maxZoom: 19
+    }
   };
   var mapState = {
-    loading: false, ready: false, live: false, map: null, layer: null, polyline: null, halo: null,
+    loading: false, ready: false, live: false, map: null, layer: null, layerLabels: null, polyline: null, halo: null,
     rider: null, startM: null, finishM: null, follow: false, style: 'dark', tileLoads: 0, tileErrors: 0,
     fallbackGeom: null, tileTimer: null
   };
@@ -1885,9 +1897,10 @@ function initApp() {
     var map = mapState.map;
     if (!map || !window.L) return;
     if (mapState.layer) { try { map.removeLayer(mapState.layer); } catch (e) { /* ignore */ } mapState.layer = null; }
+    if (mapState.layerLabels) { try { map.removeLayer(mapState.layerLabels); } catch (e) { /* ignore */ } mapState.layerLabels = null; }
     var cfg = TILE_STYLES[mapState.style];
     mapState.tileLoads = 0; mapState.tileErrors = 0;
-    var layer = window.L.tileLayer(cfg.url, { attribution: cfg.attribution, subdomains: cfg.subdomains, maxZoom: cfg.maxZoom });
+    var layer = window.L.tileLayer(cfg.url, { attribution: cfg.attribution, maxNativeZoom: cfg.maxNativeZoom, maxZoom: cfg.maxZoom });
     layer.on('tileload', function () {
       mapState.tileLoads++;
       if (!mapState.live) { setMapLive(true); if (!mapState.follow) fitCourse(); }
@@ -1895,6 +1908,11 @@ function initApp() {
     layer.on('tileerror', function () { mapState.tileErrors++; });
     layer.addTo(map);
     mapState.layer = layer;
+    if (cfg.labelsUrl) {
+      var labels = window.L.tileLayer(cfg.labelsUrl, { maxNativeZoom: cfg.maxNativeZoom, maxZoom: cfg.maxZoom, pane: 'shadowPane' });
+      labels.addTo(map);
+      mapState.layerLabels = labels;
+    }
     setMapLive(false);
     clearTimeout(mapState.tileTimer);
     mapState.tileTimer = setTimeout(function () {
