@@ -166,7 +166,8 @@
   .field .unit { font-size: 12px; color: #7d93a8; flex: none; }
   input[type="range"] { width: 100%; accent-color: #38bdf8; height: 40px; }
   .settings-actions { grid-column: span 12; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
-  .settings-actions .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .settings-actions .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
+  .settings-actions .btn { white-space: nowrap; }
   .eff-grade { font-size: 12px; color: #7d93a8; font-variant-numeric: tabular-nums; }
 
   /* ---------- details panels ---------- */
@@ -389,7 +390,8 @@
     </div>
     <div class="settings-actions">
       <div class="group">
-        <button id="btnTcx" class="btn primary" type="button">⬇ 라이딩 저장 (.tcx)</button>
+        <button id="btnFit" class="btn primary" type="button">⬇ 라이딩 저장 (.fit)</button>
+        <button id="btnTcx" class="btn" type="button">⬇ 라이딩 저장 (.tcx)</button>
         <button id="btnCsv" class="btn" type="button">⬇ CSV 저장</button>
       </div>
       <div class="group">
@@ -449,6 +451,12 @@
         <button id="btnTrainerAll" class="btn small" type="button">트레이너: 전체 BLE 목록에서 선택</button>
         <button id="btnClickAll" class="btn small" type="button">클릭: 전체 BLE 목록에서 선택</button>
       </div>
+      <h3>6. 라이딩 저장 (.fit · .tcx · CSV)</h3>
+      <ul>
+        <li><b>라이딩 저장 (.fit)</b>은 가민 커넥트·스트라바·Intervals.icu 업로드용 <b>Garmin FIT Activity</b> 파일을 브라우저에서 직접 만듭니다(외부 라이브러리 없음). 파일명은 <b>gpx-vshift-YYYYMMDD-HHMM.fit</b>입니다.</li>
+        <li>FIT 파일에는 1초 샘플(위치·고도·속도·파워·케이던스·심박·경사·거리)과 랩·세션 요약(평균/최대, 케이던스, 상승/하강, 총 일량, 30초 롤링 정규화 파워)이 들어가며, 종목은 <b>사이클링 · 세부 종목 virtual_activity(가상 라이딩)</b>로 기록됩니다. 파일 생성 결과(샘플 수·바이트 크기·CRC16)는 <b>BLE 디버그 로그</b>에 남습니다.</li>
+        <li>기존 <b>.tcx</b>와 <b>CSV</b> 저장도 그대로 있습니다.</li>
+      </ul>
     </div>
   </details>
 
@@ -1190,6 +1198,414 @@ const Core = (function () {
     return lines.join('\n') + '\n';
   }
 
+  // ---------- FIT Activity 파일 생성 (Garmin FIT SDK 2.x, little-endian, 순수 JS) ----------
+  // 외부 라이브러리(CDN·WASM) 없이 Uint8Array 로 직접 인코딩한다.
+  //  - 14바이트 헤더: protocol 0x20 · profile 2132(21.32) · data_size · ".FIT" · 헤더 CRC-16
+  //  - 메시지 순서: file_id(0) → event(21, timer start) → record(20)×N → event(21, timer stop_all)
+  //                 → lap(19) → session(18) → activity(34) → 파일 끝 CRC-16 (2바이트)
+  //  - file_id 는 Garmin FIT Cookbook/EncodeDemo 와 같이 정직하게 manufacturer=255(development) · product=1.
+  //    Garmin(1) 제품 ID 를 사칭하지 않는다(Garmin Connect·Strava 모두 development 제조사 파일을 받는다).
+  //  - sub_sport=58(virtual_activity): GPX 가상 코스를 달리는 가상 라이딩.
+  //  - session 메시지의 event 는 공식 프로파일 값 8(session) (9=lap, 26=activity), event_type=1(stop).
+  var FIT_EPOCH_OFFSET = 631065600;      // 1989-12-31T00:00:00Z = Unix 631065600초
+  var FIT_PROFILE_VERSION = 2132;        // FIT Profile 21.32
+  var FIT_MANUFACTURER = 255;            // development
+  var FIT_PRODUCT = 1;                   // GPX Virtual Shift (로컬 개발용 제품 번호)
+  var FIT_SERIAL_NUMBER = 0x47505853;    // 'GPXS' 고정 기기 시리얼 (uint32z, 0은 무효값이라 금지)
+  var FIT_SPORT_CYCLING = 2;
+  var FIT_SUB_SPORT_VIRTUAL_ACTIVITY = 58;
+  // 공식 Garmin SDK FitCRC_Get16 과 같은 nibble LUT CRC-16 (init 0)
+  var FIT_CRC_TABLE = [
+    0x0000, 0xCC01, 0xD801, 0x1400, 0xF001, 0x3C00, 0x2800, 0xE401,
+    0xA001, 0x6C00, 0x7800, 0xB401, 0x5000, 0x9C01, 0x8801, 0x4400
+  ];
+  function fitCrc16(bytes, start, end) {
+    var crc = 0;
+    var s = (start === undefined || start === null) ? 0 : start;
+    var e = (end === undefined || end === null) ? bytes.length : end;
+    for (var i = s; i < e; i++) {
+      var b = bytes[i] & 0xFF;
+      var tmp = FIT_CRC_TABLE[crc & 0xF];
+      crc = (crc >> 4) & 0x0FFF;
+      crc = crc ^ tmp ^ FIT_CRC_TABLE[b & 0x0F];
+      tmp = FIT_CRC_TABLE[crc & 0xF];
+      crc = (crc >> 4) & 0x0FFF;
+      crc = crc ^ tmp ^ FIT_CRC_TABLE[(b >> 4) & 0x0F];
+    }
+    return crc & 0xFFFF;
+  }
+  // 필드 정의 [field_num, size, base_type]: base_type 은 공식 SDK FitBaseType (0x80 = 리틀엔디언 가능)
+  var FIT_FILE_ID_FIELDS = [
+    [0, 1, 0x00],   // type (enum) = 4 (activity)
+    [1, 2, 0x84],   // manufacturer (uint16) = 255 (development)
+    [2, 2, 0x84],   // product (uint16) = 1
+    [3, 4, 0x8C],   // serial_number (uint32z)
+    [4, 4, 0x86]    // time_created (date_time, uint32)
+  ];
+  var FIT_EVENT_FIELDS = [
+    [253, 4, 0x86], // timestamp
+    [0, 1, 0x00],   // event (enum): 0 timer
+    [1, 1, 0x00]    // event_type (enum): 0 start / 4 stop_all
+  ];
+  var FIT_RECORD_FIELDS = [
+    [253, 4, 0x86], // timestamp
+    [0, 4, 0x85],   // position_lat (sint32, semicircles)
+    [1, 4, 0x85],   // position_long (sint32, semicircles)
+    [2, 2, 0x84],   // altitude (uint16, scale 5, offset 500)
+    [78, 4, 0x86],  // enhanced_altitude (uint32, scale 5, offset 500)
+    [6, 2, 0x84],   // speed (uint16, scale 1000, m/s)
+    [73, 4, 0x86],  // enhanced_speed (uint32, scale 1000, m/s)
+    [7, 2, 0x84],   // power (uint16, W)
+    [4, 1, 0x02],   // cadence (uint8, rpm)
+    [3, 1, 0x02],   // heart_rate (uint8, bpm)
+    [9, 2, 0x83],   // grade (sint16, scale 100, %)
+    [5, 4, 0x86]    // distance (uint32, scale 100, m)
+  ];
+  var FIT_LAP_FIELDS = [
+    [253, 4, 0x86], // timestamp (end)
+    [0, 1, 0x00],   // event = 9 (lap)
+    [1, 1, 0x00],   // event_type = 1 (stop)
+    [2, 4, 0x86],   // start_time
+    [7, 4, 0x86],   // total_elapsed_time (ms)
+    [8, 4, 0x86],   // total_timer_time (ms)
+    [9, 4, 0x86],   // total_distance (×100)
+    [11, 2, 0x84],  // total_calories (kcal)
+    [13, 2, 0x84],  // avg_speed (×1000 m/s)
+    [14, 2, 0x84],  // max_speed (×1000 m/s)
+    [15, 1, 0x02],  // avg_heart_rate (bpm, 0xFF 무효)
+    [16, 1, 0x02],  // max_heart_rate (bpm, 0xFF 무효)
+    [17, 1, 0x02],  // avg_cadence (rpm)
+    [18, 1, 0x02],  // max_cadence (rpm)
+    [19, 2, 0x84],  // avg_power (W)
+    [20, 2, 0x84],  // max_power (W)
+    [21, 2, 0x84],  // total_ascent (m)
+    [22, 2, 0x84],  // total_descent (m)
+    [24, 1, 0x00],  // lap_trigger = 0 (manual)
+    [25, 1, 0x00],  // sport = 2 (cycling)
+    [39, 1, 0x00]   // sub_sport = 58 (virtual_activity)
+  ];
+  var FIT_SESSION_FIELDS = [
+    [253, 4, 0x86], // timestamp (end)
+    [0, 1, 0x00],   // event = 8 (session)
+    [1, 1, 0x00],   // event_type = 1 (stop)
+    [2, 4, 0x86],   // start_time
+    [5, 1, 0x00],   // sport = 2 (cycling)
+    [6, 1, 0x00],   // sub_sport = 58 (virtual_activity)
+    [7, 4, 0x86],   // total_elapsed_time (ms)
+    [8, 4, 0x86],   // total_timer_time (ms)
+    [9, 4, 0x86],   // total_distance (×100)
+    [11, 2, 0x84],  // total_calories (kcal)
+    [14, 2, 0x84],  // avg_speed (×1000 m/s)
+    [15, 2, 0x84],  // max_speed (×1000 m/s)
+    [16, 1, 0x02],  // avg_heart_rate (bpm, 0xFF 무효)
+    [17, 1, 0x02],  // max_heart_rate (bpm, 0xFF 무효)
+    [18, 1, 0x02],  // avg_cadence (rpm)
+    [19, 1, 0x02],  // max_cadence (rpm)
+    [20, 2, 0x84],  // avg_power (W)
+    [21, 2, 0x84],  // max_power (W)
+    [22, 2, 0x84],  // total_ascent (m)
+    [23, 2, 0x84],  // total_descent (m)
+    [25, 2, 0x84],  // first_lap_index = 0
+    [26, 2, 0x84],  // num_laps = 1
+    [34, 2, 0x84],  // normalized_power (W, 30초 미만은 0xFFFF 무효)
+    [48, 4, 0x86]   // total_work (J)
+  ];
+  var FIT_ACTIVITY_FIELDS = [
+    [253, 4, 0x86], // timestamp (end)
+    [0, 4, 0x86],   // total_timer_time (ms)
+    [1, 2, 0x84],   // num_sessions = 1
+    [2, 1, 0x00],   // type = 0 (manual)
+    [3, 1, 0x00],   // event = 26 (activity)
+    [4, 1, 0x00]    // event_type = 1 (stop)
+  ];
+
+  function FitByteWriter(capacity) {
+    this.buf = new Uint8Array(capacity || 256);
+    this.len = 0;
+  }
+  FitByteWriter.prototype.ensure = function (n) {
+    if (this.len + n <= this.buf.length) return;
+    var cap = this.buf.length;
+    while (cap < this.len + n) cap *= 2;
+    var next = new Uint8Array(cap);
+    next.set(this.buf.subarray(0, this.len));
+    this.buf = next;
+  };
+  FitByteWriter.prototype.u8 = function (v) { this.ensure(1); this.buf[this.len++] = v & 0xFF; };
+  FitByteWriter.prototype.u16 = function (v) {
+    this.ensure(2);
+    this.buf[this.len++] = v & 0xFF;
+    this.buf[this.len++] = (v >>> 8) & 0xFF;
+  };
+  FitByteWriter.prototype.s16 = function (v) { this.u16(v & 0xFFFF); };
+  FitByteWriter.prototype.u32 = function (v) {
+    this.ensure(4);
+    this.buf[this.len++] = v & 0xFF;
+    this.buf[this.len++] = (v >>> 8) & 0xFF;
+    this.buf[this.len++] = (v >>> 16) & 0xFF;
+    this.buf[this.len++] = (v >>> 24) & 0xFF;
+  };
+  FitByteWriter.prototype.s32 = function (v) { this.u32(v >>> 0); };
+
+  function fitWriteDefinition(w, localType, globalMesgNum, fields) {
+    w.u8(0x40 | (localType & 0x0F)); // 정의 메시지 헤더 (bit6=1)
+    w.u8(0x00);                      // 예약
+    w.u8(0x00);                      // 아키텍처 0 = little endian
+    w.u16(globalMesgNum);
+    w.u8(fields.length);
+    for (var i = 0; i < fields.length; i++) {
+      w.u8(fields[i][0]); // field_definition_number
+      w.u8(fields[i][1]); // size
+      w.u8(fields[i][2]); // base_type
+    }
+  }
+  // FIT date_time: 1989-12-31T00:00:00Z 기준 초 (UTC)
+  function fitSeconds(ms) {
+    var sec = Math.round(Number(ms) / 1000) - FIT_EPOCH_OFFSET;
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    return sec;
+  }
+  // 반원(semicircles): 2^31 = 180° → deg * (2^31 / 180)
+  function fitSemicircles(deg) {
+    var v = Math.round(Number(deg) * 2147483648 / 180);
+    if (!isFinite(v)) return 0x7FFFFFFF;
+    if (v > 2147483647) v = 2147483647;
+    if (v < -2147483648) v = -2147483648;
+    return v;
+  }
+  function fitNum(v) {
+    if (v === null || v === undefined || v === '') return NaN;
+    var n = Number(v);
+    return isFinite(n) ? n : NaN;
+  }
+  function fitClampU8(v) { if (!isFinite(v)) return 0xFF; v = Math.round(v); if (v < 0) v = 0; return v > 254 ? 254 : v; }
+  function fitClampU16(v) { if (!isFinite(v)) return 0xFFFF; v = Math.round(v); if (v < 0) v = 0; return v > 65534 ? 65534 : v; }
+  function fitClampU32(v) { if (!isFinite(v)) return 0xFFFFFFFF; v = Math.round(v); if (v < 0) v = 0; return v > 4294967294 ? 4294967294 : v; }
+  function fitHrByte(v) {
+    var h = Math.round(Number(v));
+    return (isFinite(h) && h >= HR_MIN_BPM && h <= HR_MAX_BPM) ? h : 0xFF;
+  }
+
+  // 샘플 배열 → lap/session 공통 요약 (속도·파워·케이던스·심박·상승/하강·일량·정규화 파워)
+  function fitSummarize(samples, ride) {
+    var n = samples.length, i;
+    var last = samples[n - 1] || {};
+    var totalTime = (ride && typeof ride.totalTimeSec === 'number' && isFinite(ride.totalTimeSec)) ? Number(ride.totalTimeSec) : Number(last.t);
+    if (!isFinite(totalTime) || totalTime < 0) totalTime = 0;
+    var totalDist = (ride && typeof ride.totalDistance === 'number' && isFinite(ride.totalDistance)) ? Number(ride.totalDistance) : Number(last.dist);
+    if (!isFinite(totalDist) || totalDist < 0) totalDist = 0;
+    var maxSpeed = 0, powerSum = 0, maxPower = 0, cadSum = 0, maxCad = 0;
+    var work = 0, prevT = 0, ascent = 0, descent = 0, prevEle = NaN;
+    var hrCount = 0, hrSum = 0, hrMax = 0;
+    var powers = new Array(n);
+    for (i = 0; i < n; i++) {
+      var s = samples[i] || {};
+      var pw = fitNum(s.power); if (!isFinite(pw) || pw < 0) pw = 0;
+      powers[i] = pw; powerSum += pw; if (pw > maxPower) maxPower = pw;
+      var cd = fitNum(s.cadence); if (!isFinite(cd) || cd < 0) cd = 0;
+      cadSum += cd; if (cd > maxCad) maxCad = cd;
+      var sp = fitNum(s.speedKmh); if (isFinite(sp)) { sp = sp / 3.6; if (sp > maxSpeed) maxSpeed = sp; }
+      var t = fitNum(s.t); if (!isFinite(t)) t = prevT;
+      var dt = t - prevT; if (dt < 0) dt = 0; prevT = t;
+      work += pw * dt;
+      var h = Math.round(fitNum(s.hr));
+      if (isFinite(h) && h >= HR_MIN_BPM && h <= HR_MAX_BPM) { hrCount++; hrSum += h; if (h > hrMax) hrMax = h; }
+      var ele = fitNum(s.ele);
+      if (isFinite(ele)) {
+        if (isFinite(prevEle)) { var d = ele - prevEle; if (d > 0) ascent += d; else if (d < 0) descent -= d; }
+        prevEle = ele;
+      }
+    }
+    // 정규화 파워(NP): 30초(=1 Hz 샘플 30개) 이동평균의 4제곱 평균의 4제곱근. 30초 미만이면 계산하지 않음(null → 0xFFFF)
+    var np = null;
+    if (n >= 30) {
+      var sum4 = 0, cnt = 0, win = 0;
+      for (i = 0; i < n; i++) {
+        win += powers[i];
+        if (i >= 30) win -= powers[i - 30];
+        if (i >= 29) { var a30 = win / 30; var a2 = a30 * a30; sum4 += a2 * a2; cnt++; }
+      }
+      if (cnt > 0) np = sum4 > 0 ? Math.pow(sum4 / cnt, 0.25) : 0;
+    }
+    return {
+      totalTime: totalTime, totalDist: totalDist,
+      avgSpeed: totalTime > 0 ? totalDist / totalTime : 0, maxSpeed: maxSpeed,
+      avgPower: n ? powerSum / n : 0, maxPower: maxPower,
+      avgCadence: n ? cadSum / n : 0, maxCadence: maxCad,
+      hrCount: hrCount, avgHr: hrCount ? hrSum / hrCount : 0, maxHr: hrMax,
+      calories: Math.round(work / 4184 / 0.24), work: work,
+      ascent: ascent, descent: descent, normalizedPower: np
+    };
+  }
+
+  function fitWriteRecord(w, s) {
+    var lat = fitNum(s.lat), lon = fitNum(s.lon), ele = fitNum(s.ele);
+    var spdKmh = fitNum(s.speedKmh), pw = fitNum(s.power), cd = fitNum(s.cadence);
+    var hr = fitNum(s.hr), gr = fitNum(s.grade), dist = fitNum(s.dist);
+    w.u8(0x02); // 데이터 메시지 헤더: local type 2 (record), normal header
+    w.u32(fitSeconds(s.timeMs));                              // 253 timestamp
+    if (isFinite(lat)) w.s32(fitSemicircles(lat)); else w.u32(0x7FFFFFFF);   // 0 position_lat
+    if (isFinite(lon)) w.s32(fitSemicircles(lon)); else w.u32(0x7FFFFFFF);   // 1 position_long
+    if (isFinite(ele)) {
+      var altRaw = Math.round((ele + 500) * 5);
+      if (altRaw < 0) altRaw = 0;
+      w.u16(altRaw > 65534 ? 65534 : altRaw);                 // 2 altitude
+      w.u32(altRaw > 4294967294 ? 4294967294 : altRaw);       // 78 enhanced_altitude
+    } else { w.u16(0xFFFF); w.u32(0xFFFFFFFF); }
+    if (isFinite(spdKmh)) {
+      var spdRaw = Math.round(spdKmh / 3.6 * 1000);
+      if (spdRaw < 0) spdRaw = 0;
+      w.u16(spdRaw > 65534 ? 65534 : spdRaw);                 // 6 speed
+      w.u32(spdRaw > 4294967294 ? 4294967294 : spdRaw);       // 73 enhanced_speed
+    } else { w.u16(0xFFFF); w.u32(0xFFFFFFFF); }
+    w.u16(isFinite(pw) ? fitClampU16(pw) : 0xFFFF);           // 7 power
+    if (isFinite(cd)) w.u8(fitClampU8(cd)); else w.u8(0xFF);  // 4 cadence
+    w.u8(isFinite(hr) ? fitHrByte(hr) : 0xFF);                // 3 heart_rate (20~250 bpm 만 유효)
+    if (isFinite(gr)) {
+      var gRaw = Math.round(gr * 100);
+      if (gRaw > 32766) gRaw = 32766;
+      if (gRaw < -32768) gRaw = -32768;
+      w.s16(gRaw);                                            // 9 grade
+    } else w.u16(0x7FFF);
+    if (isFinite(dist) && dist >= 0) w.u32(fitClampU32(dist * 100)); // 5 distance
+    else w.u32(0xFFFFFFFF);
+  }
+
+  function fitWriteLap(w, sm, startSec, endSec, timerMs) {
+    var noHr = sm.hrCount === 0;
+    w.u8(0x03);                                 // local type 3 (lap)
+    w.u32(endSec);                              // 253 timestamp
+    w.u8(9);                                    // 0 event = lap
+    w.u8(1);                                    // 1 event_type = stop
+    w.u32(startSec);                            // 2 start_time
+    w.u32(timerMs);                             // 7 total_elapsed_time
+    w.u32(timerMs);                             // 8 total_timer_time
+    w.u32(fitClampU32(sm.totalDist * 100));     // 9 total_distance
+    w.u16(fitClampU16(sm.calories));            // 11 total_calories
+    w.u16(fitClampU16(sm.avgSpeed * 1000));     // 13 avg_speed
+    w.u16(fitClampU16(sm.maxSpeed * 1000));     // 14 max_speed
+    w.u8(noHr ? 0xFF : fitHrByte(sm.avgHr));    // 15 avg_heart_rate
+    w.u8(noHr ? 0xFF : fitHrByte(sm.maxHr));    // 16 max_heart_rate
+    w.u8(fitClampU8(sm.avgCadence));            // 17 avg_cadence
+    w.u8(fitClampU8(sm.maxCadence));            // 18 max_cadence
+    w.u16(fitClampU16(sm.avgPower));            // 19 avg_power
+    w.u16(fitClampU16(sm.maxPower));            // 20 max_power
+    w.u16(fitClampU16(sm.ascent));              // 21 total_ascent
+    w.u16(fitClampU16(sm.descent));             // 22 total_descent
+    w.u8(0);                                    // 24 lap_trigger = manual
+    w.u8(FIT_SPORT_CYCLING);                    // 25 sport
+    w.u8(FIT_SUB_SPORT_VIRTUAL_ACTIVITY);       // 39 sub_sport
+  }
+
+  function fitWriteSession(w, sm, startSec, endSec, timerMs) {
+    var noHr = sm.hrCount === 0;
+    w.u8(0x04);                                 // local type 4 (session)
+    w.u32(endSec);                              // 253 timestamp
+    w.u8(8);                                    // 0 event = session
+    w.u8(1);                                    // 1 event_type = stop
+    w.u32(startSec);                            // 2 start_time
+    w.u8(FIT_SPORT_CYCLING);                    // 5 sport
+    w.u8(FIT_SUB_SPORT_VIRTUAL_ACTIVITY);       // 6 sub_sport
+    w.u32(timerMs);                             // 7 total_elapsed_time
+    w.u32(timerMs);                             // 8 total_timer_time
+    w.u32(fitClampU32(sm.totalDist * 100));     // 9 total_distance
+    w.u16(fitClampU16(sm.calories));            // 11 total_calories
+    w.u16(fitClampU16(sm.avgSpeed * 1000));     // 14 avg_speed
+    w.u16(fitClampU16(sm.maxSpeed * 1000));     // 15 max_speed
+    w.u8(noHr ? 0xFF : fitHrByte(sm.avgHr));    // 16 avg_heart_rate
+    w.u8(noHr ? 0xFF : fitHrByte(sm.maxHr));    // 17 max_heart_rate
+    w.u8(fitClampU8(sm.avgCadence));            // 18 avg_cadence
+    w.u8(fitClampU8(sm.maxCadence));            // 19 max_cadence
+    w.u16(fitClampU16(sm.avgPower));            // 20 avg_power
+    w.u16(fitClampU16(sm.maxPower));            // 21 max_power
+    w.u16(fitClampU16(sm.ascent));              // 22 total_ascent
+    w.u16(fitClampU16(sm.descent));             // 23 total_descent
+    w.u16(0);                                   // 25 first_lap_index = 0
+    w.u16(1);                                   // 26 num_laps = 1
+    w.u16(sm.normalizedPower === null ? 0xFFFF : fitClampU16(sm.normalizedPower)); // 34 normalized_power
+    w.u32(fitClampU32(sm.work));                // 48 total_work (J)
+  }
+
+  function fitWriteActivity(w, endSec, timerMs) {
+    w.u8(0x05);      // local type 5 (activity)
+    w.u32(endSec);   // 253 timestamp
+    w.u32(timerMs);  // 0 total_timer_time
+    w.u16(1);        // 1 num_sessions
+    w.u8(0);         // 2 type = manual
+    w.u8(26);        // 3 event = activity
+    w.u8(1);         // 4 event_type = stop
+  }
+
+  function buildFit(ride) {
+    var samples = (ride && ride.samples) || [];
+    if (!samples.length) throw new Error('저장할 라이딩 기록이 없습니다.');
+    var startMs = (typeof ride.startTime === 'number') ? ride.startTime : new Date(ride.startTime).getTime();
+    if (!isFinite(startMs)) startMs = Number(samples[0].timeMs) || 0;
+    var last = samples[samples.length - 1];
+    var startSec = fitSeconds(startMs);
+    var endMs = (typeof ride.endTime === 'number' && isFinite(ride.endTime)) ? ride.endTime : last.timeMs;
+    var endSec = fitSeconds(endMs);
+    if (endSec < startSec) endSec = startSec;
+    var sm = fitSummarize(samples, ride);
+    var timerMs = fitClampU32(sm.totalTime * 1000);
+
+    var w = new FitByteWriter(Math.max(512, samples.length * 40 + 512));
+
+    // 1) file_id (global 0, local 0)
+    fitWriteDefinition(w, 0, 0, FIT_FILE_ID_FIELDS);
+    w.u8(0x00);
+    w.u8(4);                    // type = activity
+    w.u16(FIT_MANUFACTURER);    // 255 development
+    w.u16(FIT_PRODUCT);         // 1
+    w.u32(FIT_SERIAL_NUMBER);   // serial_number (uint32z)
+    w.u32(startSec);            // time_created
+
+    // 2) event: timer start (global 21, local 1)
+    fitWriteDefinition(w, 1, 21, FIT_EVENT_FIELDS);
+    w.u8(0x01); w.u32(startSec); w.u8(0); w.u8(0); // timer / start
+
+    // 3) record × N (global 20, local 2)
+    fitWriteDefinition(w, 2, 20, FIT_RECORD_FIELDS);
+    for (var i = 0; i < samples.length; i++) fitWriteRecord(w, samples[i]);
+
+    // 4) event: timer stop_all (local 1 정의 재사용)
+    w.u8(0x01); w.u32(endSec); w.u8(0); w.u8(4);   // timer / stop_all
+
+    // 5) lap (global 19, local 3)
+    fitWriteDefinition(w, 3, 19, FIT_LAP_FIELDS);
+    fitWriteLap(w, sm, startSec, endSec, timerMs);
+
+    // 6) session (global 18, local 4)
+    fitWriteDefinition(w, 4, 18, FIT_SESSION_FIELDS);
+    fitWriteSession(w, sm, startSec, endSec, timerMs);
+
+    // 7) activity (global 34, local 5)
+    fitWriteDefinition(w, 5, 34, FIT_ACTIVITY_FIELDS);
+    fitWriteActivity(w, endSec, timerMs);
+
+    // ---- 14바이트 헤더 + 데이터 + 2바이트 파일 CRC ----
+    var dataSize = w.len;
+    var out = new Uint8Array(14 + dataSize + 2);
+    out[0] = 14;                    // header size
+    out[1] = 0x20;                  // protocol version 2.0
+    out[2] = FIT_PROFILE_VERSION & 0xFF;
+    out[3] = (FIT_PROFILE_VERSION >>> 8) & 0xFF;
+    out[4] = dataSize & 0xFF;
+    out[5] = (dataSize >>> 8) & 0xFF;
+    out[6] = (dataSize >>> 16) & 0xFF;
+    out[7] = (dataSize >>> 24) & 0xFF;
+    out[8] = 0x2E; out[9] = 0x46; out[10] = 0x49; out[11] = 0x54; // ".FIT"
+    var headerCrc = fitCrc16(out, 0, 12);
+    out[12] = headerCrc & 0xFF;
+    out[13] = (headerCrc >>> 8) & 0xFF;
+    out.set(w.buf.subarray(0, w.len), 14);
+    var bodyEnd = 14 + dataSize;
+    var fileCrc = fitCrc16(out, 0, bodyEnd);
+    out[bodyEnd] = fileCrc & 0xFF;
+    out[bodyEnd + 1] = (fileCrc >>> 8) & 0xFF;
+    return out;
+  }
+
   return {
     // byte utilities
     concatBytes: concatBytes, toHex: toHex, fromHex: fromHex, equalsBytes: equalsBytes, startsWithBytes: startsWithBytes,
@@ -1218,7 +1634,14 @@ const Core = (function () {
     GRAVITY: GRAVITY, CW_A: CW_A, CRR: CRR, WHEEL_CIRCUMFERENCE: WHEEL_CIRCUMFERENCE,
     dragForce: dragForce, stepSpeed: stepSpeed, cadenceFor: cadenceFor,
     formatGrade: formatGrade, formatTime: formatTime, xmlEscape: xmlEscape,
-    buildTCX: buildTCX, buildCSV: buildCSV
+    buildTCX: buildTCX, buildCSV: buildCSV,
+    // FIT
+    buildFit: buildFit, fitCrc16: fitCrc16, fitSeconds: fitSeconds, fitSemicircles: fitSemicircles, fitSummarize: fitSummarize,
+    FIT_EPOCH_OFFSET: FIT_EPOCH_OFFSET, FIT_PROFILE_VERSION: FIT_PROFILE_VERSION,
+    FIT_MANUFACTURER: FIT_MANUFACTURER, FIT_PRODUCT: FIT_PRODUCT, FIT_SERIAL_NUMBER: FIT_SERIAL_NUMBER,
+    FIT_SPORT_CYCLING: FIT_SPORT_CYCLING, FIT_SUB_SPORT_VIRTUAL_ACTIVITY: FIT_SUB_SPORT_VIRTUAL_ACTIVITY,
+    FIT_FILE_ID_FIELDS: FIT_FILE_ID_FIELDS, FIT_EVENT_FIELDS: FIT_EVENT_FIELDS, FIT_RECORD_FIELDS: FIT_RECORD_FIELDS,
+    FIT_LAP_FIELDS: FIT_LAP_FIELDS, FIT_SESSION_FIELDS: FIT_SESSION_FIELDS, FIT_ACTIVITY_FIELDS: FIT_ACTIVITY_FIELDS
   };
 })();
 
@@ -2479,6 +2902,20 @@ function initApp() {
       return false;
     }
   }
+  function downloadBytes(filename, bytes, mime) {
+    try {
+      var blob = new Blob([bytes], { type: mime || 'application/octet-stream' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+      return true;
+    } catch (err) {
+      log('ERR', '파일 저장 실패: ' + (err && err.message ? err.message : err));
+      return false;
+    }
+  }
   function saveTCX() {
     if (!state.samples.length) { toast('저장할 라이딩 기록이 아직 없습니다'); return; }
     try {
@@ -2490,6 +2927,20 @@ function initApp() {
         log('INFO', 'TCX 저장: ' + name + ' (' + tcx.length + '자)');
       }
     } catch (err) { log('ERR', 'TCX 생성 실패: ' + (err && err.message ? err.message : err)); }
+  }
+  function saveFIT() {
+    if (!state.samples.length) { toast('저장할 라이딩 기록이 아직 없습니다'); return; }
+    try {
+      var ride = buildRideObject();
+      var fit = Core.buildFit(ride);
+      var name = 'gpx-vshift-' + timestampForFile() + '.fit';
+      var crc = fit.length >= 2 ? ((fit[fit.length - 2] | (fit[fit.length - 1] << 8)) & 0xFFFF) : 0;
+      var hex4 = ('000' + crc.toString(16).toUpperCase()).slice(-4);
+      if (downloadBytes(name, fit, 'application/octet-stream')) {
+        toast(name + ' 저장 (' + state.samples.length + '개 샘플 · ' + fit.length + ' B)');
+        log('INFO', 'FIT 저장: ' + name + ' · 샘플 ' + state.samples.length + '개 · ' + fit.length + '바이트 · CRC16 0x' + hex4);
+      }
+    } catch (err) { log('ERR', 'FIT 생성 실패: ' + (err && err.message ? err.message : err)); }
   }
   function saveCSV() {
     if (!state.samples.length) { toast('저장할 라이딩 기록이 아직 없습니다'); return; }
@@ -2602,6 +3053,7 @@ function initApp() {
       applyTileStyle();
       log('INFO', '지도 타일 스타일: ' + TILE_STYLES[mapState.style].label);
     });
+    $('btnFit').addEventListener('click', saveFIT);
     $('btnTcx').addEventListener('click', saveTCX);
     $('btnCsv').addEventListener('click', saveCSV);
     $('btnCopyLog').addEventListener('click', copyLog);
@@ -2674,7 +3126,7 @@ function initApp() {
       api: {
         connectHr: connectHr, disconnectHr: disconnectHr, hrFresh: hrFresh,
         shiftGear: shiftGear, setGear: setGear, setSimMode: setSimMode, stepRide: stepRide, resetRide: resetRide,
-        loadDemo: loadDemo, loadGPXFile: loadGPXFile, saveTCX: saveTCX, saveCSV: saveCSV, buildRideObject: buildRideObject,
+        loadDemo: loadDemo, loadGPXFile: loadGPXFile, saveFIT: saveFIT, saveTCX: saveTCX, saveCSV: saveCSV, buildRideObject: buildRideObject, downloadBytes: downloadBytes,
         effectiveTrainerGrade: effectiveTrainerGrade, togglePause: togglePause, renderProfile: renderProfile,
         applyGearPreset: applyGearPreset, setMapFollow: setMapFollow, fitCourse: fitCourse, applyTileStyle: applyTileStyle,
         getLogText: logPlainText, getProfGeom: function () { return profGeom; }

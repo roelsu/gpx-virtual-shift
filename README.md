@@ -36,7 +36,8 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 - 가상 기어 1~24단 + 기어 램프(탭으로 바로 선택) + 큰 `−`/`+` 버튼 + 키보드 ←→ / ↑↓ / + − (Space: 일시정지)
 - 레이아웃: 기어 큰 숫자는 2자리 폭 고정(`width: 1.95ch`, `tabular-nums`, 우측 정렬)이라 `9`→`10` 전환에도 기어 카드 폭·`/ 24` 위치·조합 배지(`33×17`/`46×21`) 위치가 1px도 흔들리지 않음. 메인 그리드 컬럼은 `minmax(0, …)`, 카드·그리드 아이템은 `min-width: 0`으로 768·820·1024 폭에서 가로 오버플로우 없음. 고도 프로파일 x축 마지막 눈금이 끝 거리 라벨(`9.91 km`)과 겹치면 그 눈금 숫자를 생략
 - 라이더 69 kg / 자전거 8 kg, 트레이너 난이도 25~100%(기본 100%), 경사 클램프 최소 −10% / 최대 +15% (localStorage 저장)
-- `라이딩 저장 (.tcx)` / `CSV 저장` — Strava·Garmin 업로드용
+- **`라이딩 저장 (.fit)` (기본 버튼)** — Garmin FIT SDK 2.x 규격의 **FIT Activity 파일을 브라우저에서 직접 생성**합니다(외부 CDN·WASM 의존성 0). 14바이트 헤더(protocol `0x20`, profile `2132` = 21.32, `data_size`, `".FIT"`, 헤더 CRC-16) + `file_id`(0) → `event`(21, timer start) → 1 Hz `record`(20) → `event`(21, timer stop_all) → `lap`(19) → `session`(18) → `activity`(34) + 파일 끝 CRC-16. 파일명 `gpx-vshift-YYYYMMDD-HHMM.fit`, 샘플 수·바이트 크기·CRC16은 BLE 디버그 로그에 남습니다. 가민 커넥트·스트라바·Intervals.icu 업로드용이며, `file_id` 는 Garmin FIT Cookbook과 같이 정직하게 `manufacturer=255`(development) · `product=1` · `serial_number=0x47505853`으로 기록합니다(Garmin 제품 사칭 없음)
+- **기존 `.tcx` / `CSV` 저장(보조 버튼)** — 세 버튼은 하단 설정 카드에 `flex-wrap`으로 나란히 배치되어 아이패드 세로에서도 넘치지 않습니다
 - 접을 수 있는 `BLE 디버그 로그`(TX/RX hex, 반복 프레임 접기, "모든 프레임 기록" 옵션, 로그 복사)
 - Web Bluetooth 미지원 브라우저용 안내 배너
 
@@ -63,7 +64,8 @@ python3 tests/test_all.py
 ```
 
 - esprima 4.0.1 로 `<script>` 구문 검사
-- QuickJS 로 Core(순수 함수) 실행 후 126개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
+- QuickJS 로 Core(순수 함수) 실행 후 167개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, **FIT Activity 바이너리 — 헤더·헤더/파일 CRC-16·정의/데이터 메시지·scale/offset/semicircles/epoch 역변환·무효 센티널·normalized_power**, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
+- `tests/test_all.py` 에 자체 엄격 FIT 디코더를 포함해 바이트 단위로 검증하며, Garmin 공식 `garmin-fit-sdk` · `fitparse` 가 설치되어 있으면 같은 파일을 두 디코더로도 교차 파싱합니다(2026-12-26: garmin-fit-sdk 21.223.0 `check_integrity()` 통과·decode 오류 0건, fitparse 1.2.0 파싱 성공). 결과 파일: `tests/sample_output.tcx`, `tests/sample_output.csv`, `tests/sample_output.fit`
 
 ## 알려진 한계 (v2)
 
@@ -71,6 +73,7 @@ python3 tests/test_all.py
 - BLE 심박계도 표준 GATT 프로토콜(파서 단위 테스트만 검증) 기준 구현이며 실기기 연동은 미검증입니다.
 - 왼쪽 Click V2 포드는 Zwift 앱의 24시간 언락이 필요(오른쪽 `+`/`B`만으로 변속 가능하도록 설계).
 - 가상 속도는 단순 1D 물리 모델(CdA 0.51 m², Crr 0.004, 구동효율 97%)로 계산합니다.
+- FIT 파일은 Garmin 공식 SDK와 커뮤니티 디코더(fitparse) 파싱까지 검증했으며, 가민 커넥트·스트라바·Intervals.icu 실제 업로드는 미검증입니다. `manufacturer=255`(development)라 가민 커넥트에서는 기기명이 표시되지 않고 Training Effect·VO₂ Max 같은 Garmin 기기 전용 지표는 제공되지 않습니다. `record.grade`(sint16, scale 100)와 `enhanced_altitude`/`enhanced_speed` 필드는 표준 프로파일 필드이며, 30초 미만 라이딩의 `normalized_power` 는 무효값(`0xFFFF`)으로 기록됩니다.
 - 지도 타일은 온라인일 때만 표시됩니다. 오프라인에서는 SVG 경로 폴백만 보이고, 타일 전환(다크/밝게)은 온라인일 때 반영됩니다.
 - 내장 데모 코스의 좌표는 OpenStreetMap 남산 도로 형상을 약 10 m 허용오차로 단순화한 근사값입니다.
 
