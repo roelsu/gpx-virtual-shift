@@ -72,8 +72,32 @@
   .btn.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: transparent; color: #fff; }
   .btn.ghost { background: transparent; }
   .btn.small { height: 32px; font-size: 12px; padding: 0 10px; border-radius: 9px; }
-  .profile-wrap { position: relative; height: clamp(104px, 17vh, 168px); margin: 6px 0 2px; border-radius: 14px; background: rgba(5, 10, 16, .55); border: 1px solid #16222f; overflow: hidden; }
+  .course-visuals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 6px 0 2px; }
+  .profile-wrap { position: relative; height: clamp(176px, 25vh, 244px); margin: 0; border-radius: 14px; background: rgba(5, 10, 16, .55); border: 1px solid #16222f; overflow: hidden; }
   .profile-wrap svg { width: 100%; height: 100%; display: block; }
+  .map-wrap { position: relative; height: clamp(176px, 25vh, 244px); border-radius: 14px; background: #0b131c; border: 1px solid #16222f; overflow: hidden; }
+  .map-canvas { position: absolute; inset: 0; z-index: 1; visibility: hidden; background: #0b131c; }
+  .map-wrap.live .map-canvas { visibility: visible; }
+  .map-wrap.live .map-fallback { display: none; }
+  .map-fallback { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; display: block; background: radial-gradient(520px 260px at 30% 0%, rgba(56, 189, 248, .09), transparent 70%), #0a121b; }
+  .map-fallback .fb-grid-line { stroke: rgba(148, 163, 184, .14); stroke-width: 1; }
+  .map-fallback .fb-route-glow { fill: none; stroke: rgba(56, 189, 248, .22); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; }
+  .map-fallback .fb-route { fill: none; stroke: #38bdf8; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .map-fallback .fb-label { fill: #7d93a8; font-size: 11px; font-weight: 600; }
+  .map-fallback .fb-north { fill: #9fb3c6; font-size: 11px; font-weight: 700; }
+  .map-badge { position: absolute; left: 10px; top: 10px; z-index: 500; font-size: 11px; font-weight: 700; letter-spacing: .02em; color: #bae6fd; background: rgba(8, 15, 23, .8); border: 1px solid rgba(56, 189, 248, .35); padding: 3px 9px; border-radius: 999px; pointer-events: none; }
+  .map-badge[hidden] { display: none; }
+  .map-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .map-tools .group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .btn.on { border-color: rgba(56, 189, 248, .7); background: rgba(14, 90, 140, .5); color: #e0f2fe; }
+  .leaflet-container { background: #0b131c; font: inherit; }
+  .leaflet-container .leaflet-control-attribution { background: rgba(8, 13, 19, .74); color: #7d93a8; font-size: 10px; }
+  .leaflet-container .leaflet-control-attribution a { color: #9fb3c6; }
+  .leaflet-touch .leaflet-control-zoom a, .leaflet-control-zoom a { background: rgba(13, 21, 31, .92) !important; color: #dbeafe !important; border-color: #243648 !important; }
+  .rider-marker { position: relative; width: 24px; height: 24px; }
+  .rider-marker .pulse { position: absolute; inset: 0; border-radius: 50%; background: rgba(56, 189, 248, .4); animation: riderPulse 1.6s ease-out infinite; }
+  .rider-marker .dot { position: absolute; left: 5px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: #38bdf8; border: 2.5px solid #fff; box-shadow: 0 0 12px rgba(56, 189, 248, .9); }
+  @keyframes riderPulse { 0% { transform: scale(.7); opacity: .85; } 100% { transform: scale(2.3); opacity: 0; } }
   .stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
   .stat { background: rgba(8, 13, 19, .6); border: 1px solid #182533; border-radius: 13px; padding: 8px 11px; min-width: 0; }
   .stat .k { font-size: 11px; color: #7d93a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -88,9 +112,12 @@
   .gear-card { display: flex; flex-direction: column; gap: 9px; }
   .gear-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
   .ratio-chip { font-size: 13px; font-weight: 700; color: #7dd3fc; background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .3); padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .gear-big { display: flex; align-items: baseline; gap: 8px; line-height: .88; padding: 2px 0 2px 2px; }
+  .gear-head { flex-wrap: wrap; }
+  .gear-big { display: flex; align-items: baseline; gap: 8px; line-height: .88; padding: 2px 0 2px 2px; flex-wrap: wrap; }
   .gear-big b { font-size: clamp(80px, 12.5vw, 128px); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 42px rgba(56, 189, 248, .35); }
   .gear-big span { font-size: 21px; color: #7d93a8; font-weight: 700; }
+  .gear-big .gear-combo { margin-left: auto; align-self: center; font-size: clamp(16px, 3.2vw, 21px); font-weight: 800; letter-spacing: .01em; color: #fbbf24; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .32); padding: 5px 11px; border-radius: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .gear-big .gear-combo[hidden] { display: none; }
   .gear-ramp { display: flex; gap: 4px; height: 42px; align-items: stretch; }
   .ramp-bar { flex: 1 1 0; min-width: 0; border: 0; padding: 0; border-radius: 5px; background: var(--c); opacity: .22; transition: opacity .12s, transform .12s; }
   .ramp-bar.active { opacity: 1; transform: scaleY(1.16); box-shadow: 0 0 16px var(--c); }
@@ -125,6 +152,8 @@
   .field .input-wrap { display: flex; align-items: center; gap: 6px; }
   input[type="number"] { width: 100%; height: 40px; border-radius: 11px; border: 1px solid #243648; background: #0b131c; padding: 0 10px; font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
   input[type="number"]:focus { outline: none; border-color: #38bdf8; }
+  select { width: 100%; height: 40px; border-radius: 11px; border: 1px solid #243648; background: #0b131c; padding: 0 10px; font-size: 14px; font-weight: 650; color: #e8f0f8; }
+  select:focus { outline: none; border-color: #38bdf8; }
   .field .unit { font-size: 12px; color: #7d93a8; flex: none; }
   input[type="range"] { width: 100%; accent-color: #38bdf8; height: 40px; }
   .settings-actions { grid-column: span 12; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; }
@@ -167,15 +196,19 @@
     .field { grid-column: span 6; }
     .field.wide { grid-column: span 12; }
     .gear-big b { font-size: clamp(76px, 18vw, 120px); }
+    .course-visuals { grid-template-columns: 1fr; }
+    .profile-wrap, .map-wrap { height: clamp(150px, 22vh, 210px); }
   }
   @media (max-width: 520px) {
     .app { padding: 10px 10px 28px; }
     .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
     .brand p { display: none; }
     .stat .v { font-size: 16px; }
+    .profile-wrap, .map-wrap { height: 156px; }
+    .gear-big .gear-combo { font-size: 15px; padding: 4px 8px; }
   }
   @media (max-height: 780px) and (min-width: 901px) {
-    .profile-wrap { height: 96px; }
+    .profile-wrap, .map-wrap { height: clamp(150px, 24vh, 200px); }
     .gear-big b { font-size: clamp(70px, 10vw, 96px); }
     .shift-btn { height: 72px; font-size: 44px; }
     .metric { min-height: 86px; }
@@ -231,20 +264,48 @@
         <button id="btnReset" class="btn ghost" type="button">처음부터</button>
       </div>
     </div>
-    <div class="profile-wrap" id="profWrap">
-      <svg id="profSvg" preserveAspectRatio="none" aria-label="코스 고도 프로파일" role="img">
-        <defs>
-          <linearGradient id="profFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.44"/>
-            <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/>
-          </linearGradient>
-        </defs>
-        <g id="profLabels"></g>
-        <path id="profArea" fill="url(#profFill)" d=""></path>
-        <path id="profLine" fill="none" stroke="#7dd3fc" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d=""></path>
-        <line id="profCursor" x1="0" y1="0" x2="0" y2="0" stroke="rgba(255,255,255,.65)" stroke-width="1.5" stroke-dasharray="4 4"></line>
-        <circle id="profDot" cx="0" cy="0" r="6" fill="#ffffff" stroke="#38bdf8" stroke-width="3"></circle>
-      </svg>
+    <div class="course-visuals">
+      <div class="profile-wrap" id="profWrap">
+        <svg id="profSvg" preserveAspectRatio="none" aria-label="코스 고도 프로파일" role="img">
+          <defs>
+            <linearGradient id="profFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.44"/>
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.02"/>
+            </linearGradient>
+          </defs>
+          <g id="profLabels"></g>
+          <path id="profArea" fill="url(#profFill)" d=""></path>
+          <path id="profLine" fill="none" stroke="#7dd3fc" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d=""></path>
+          <line id="profCursor" x1="0" y1="0" x2="0" y2="0" stroke="rgba(255,255,255,.65)" stroke-width="1.5" stroke-dasharray="4 4"></line>
+          <circle id="profDot" cx="0" cy="0" r="6" fill="#ffffff" stroke="#38bdf8" stroke-width="3"></circle>
+        </svg>
+      </div>
+      <div class="map-wrap" id="mapWrap">
+        <svg id="mapFallback" class="map-fallback" preserveAspectRatio="xMidYMid meet" role="img" aria-label="코스 경로 (오프라인 SVG 지도)">
+          <g id="mapFbGrid"></g>
+          <path id="mapFbGlow" class="fb-route-glow" d=""></path>
+          <path id="mapFbLine" class="fb-route" d=""></path>
+          <circle id="mapFbStart" r="5" fill="#22c55e" stroke="#fff" stroke-width="2"></circle>
+          <circle id="mapFbFinish" r="5" fill="#f97316" stroke="#fff" stroke-width="2"></circle>
+          <g id="mapFbRider">
+            <circle r="10" fill="rgba(56,189,248,.3)"></circle>
+            <circle r="5.5" fill="#38bdf8" stroke="#fff" stroke-width="2.5"></circle>
+          </g>
+          <text id="mapFbNorth" class="fb-north" text-anchor="end">N ▲</text>
+          <text id="mapFbLabel" class="fb-label">오프라인 · SVG 경로 폴백</text>
+        </svg>
+        <div id="map" class="map-canvas" aria-label="코스 지도 (Leaflet / OpenStreetMap)"></div>
+        <div id="mapBadge" class="map-badge">오프라인 지도 · SVG 경로</div>
+      </div>
+    </div>
+    <div class="map-tools">
+      <div class="group">
+        <button id="btnMapFit" class="btn small" type="button">🗺 전체 코스 보기</button>
+        <button id="btnMapFollow" class="btn small" type="button" aria-pressed="false">🎯 내 위치 따라가기</button>
+      </div>
+      <div class="group">
+        <button id="btnMapStyle" class="btn small" type="button">🗺 타일: 다크</button>
+      </div>
     </div>
     <div class="stat-grid">
       <div class="stat"><div class="k">현재 경사</div><div class="v" id="curGrade">0.0%</div></div>
@@ -259,10 +320,10 @@
   <section class="hud">
     <div class="card gear-card">
       <div class="gear-head">
-        <span class="label">가상 기어</span>
-        <span class="ratio-chip">기어비 <span id="gearRatio">2.40</span></span>
+        <span class="label">가상 기어 · <span id="gearPresetTag">SRAM 46-33 / 10-33</span></span>
+        <span class="ratio-chip">기어비 <span id="gearRatio">2.42</span></span>
       </div>
-      <div class="gear-big"><b id="gearNum">12</b><span>/ 24</span></div>
+      <div class="gear-big"><b id="gearNum">13</b><span>/ 24</span><span class="gear-combo" id="gearCombo">46×19</span></div>
       <div class="gear-ramp" id="gearRamp" aria-label="기어 선택 (1~24)"></div>
       <div class="shift-row">
         <button id="btnDown" class="shift-btn minus" type="button" aria-label="기어 내리기 (가볍게)">−</button>
@@ -295,6 +356,13 @@
     <div class="field wide">
       <label for="difficulty">트레이너 난이도 <b id="diffVal">100%</b></label>
       <input id="difficulty" type="range" min="25" max="100" step="5" value="100">
+    </div>
+    <div class="field wide">
+      <label for="gearPreset">기어 세팅 <b id="gearPresetNote">SRAM 12단</b></label>
+      <select id="gearPreset">
+        <option value="sram">SRAM 46-33 / 10-33 (기본)</option>
+        <option value="zwift">Zwift 기본 24단</option>
+      </select>
     </div>
     <div class="field">
       <label for="minGrade">최소 경사 클램프</label>
@@ -344,7 +412,13 @@
         <li>경사가 바뀌는 구간에서 트레이너 저항이 따라 변하는지 확인합니다. 로그의 “트레이너 Simulation …” 줄로 전송값을 볼 수 있습니다.</li>
         <li>오른쪽 클릭 V2를 1분 가까이 손대지 않으면 55초쯤에 자동으로 <b>Pod reset 0x18</b>을 보내 깨어 있게 유지합니다. (3초마다 RideOn keepalive)</li>
       </ol>
-      <h3>3. 안전장치</h3>
+      <h3>3. 지도 · 기어 세팅</h3>
+      <ul>
+        <li>코스 카드의 <b>지도</b>는 Leaflet + OpenStreetMap/CARTO 타일로 GPX 경로와 현재 위치를 보여 줍니다. <b>전체 코스 보기</b>·<b>내 위치 따라가기</b> 버튼과 <b>타일: 다크/밝게</b> 전환을 사용할 수 있습니다.</li>
+        <li>오프라인처럼 지도 타일·라이브러리를 불러오지 못하면 같은 자리에 <b>인라인 SVG 경로 폴백</b>이 자동으로 표시됩니다.</li>
+        <li>기본 기어 세팅은 <b>SRAM 46-33 / 10-33</b>(체인링 33·46T × 카세트 10-11-12-13-14-15-17-19-21-24-28-33T, 24조합을 기어비 오름차순 1~24단)이며, 설정에서 <b>Zwift 기본 24단</b>으로 바꿀 수 있습니다.</li>
+      </ul>
+      <h3>4. 안전장치</h3>
       <ul>
         <li>최소/최대 경사 클램프로 트레이너가 과도한 경사로 세팅되지 않습니다. (기본 −10% ~ +15%)</li>
         <li>트레이너 난이도는 실제 경사에 곱해져 트레이너로 보내는 경사를 줄입니다. (기본 100%)</li>
@@ -357,7 +431,7 @@
     </div>
   </details>
 
-  <footer class="foot">개인용 프로토타입 v1 · 외부 라이브러리 없음 · 페이지를 닫으면 연결이 끊깁니다</footer>
+  <footer class="foot">개인용 프로토타입 v2 · 지도 Leaflet + OpenStreetMap/CARTO (오프라인 SVG 경로 폴백) · 게임·BLE 프로토콜은 외부 라이브러리 없음 · 페이지를 닫으면 연결이 끊깁니다</footer>
 </div>
 <noscript><div style="padding:20px;color:#fbbf24">이 앱은 JavaScript가 필요합니다.</div></noscript>
 
@@ -621,16 +695,51 @@ const Core = (function () {
     };
   }
 
-  // ---------- Zwift 24단 가상 기어비 (Mixed Terrain 1x24, 1단 = 가장 쉬움) ----------
+  // ---------- 기어 세팅 프리셋 ----------
+  // Zwift 24단 가상 기어비 (Mixed Terrain 1x24, 1단 = 가장 쉬움)
   var GEAR_RATIOS = Object.freeze([
     0.75, 0.87, 0.99, 1.11, 1.23, 1.38, 1.53, 1.68, 1.86, 2.04, 2.22, 2.40,
     2.61, 2.82, 3.03, 3.24, 3.49, 3.74, 3.99, 4.24, 4.54, 4.84, 5.14, 5.49
   ]);
   var GEAR_COUNT = GEAR_RATIOS.length;
-  function gearRatio(gear) {
-    var g = Math.min(GEAR_COUNT, Math.max(1, Math.round(gear)));
-    return GEAR_RATIOS[g - 1];
+  // SRAM AXS 12단 카세트 XG-1270 10-33T — 톱니: 10-11-12-13-14-15-17-19-21-24-28-33
+  // (SRAM 공식 스펙 · HLC/True Bicycles/Bikeinn 카탈로그 교차 확인) + 체인링 33T(이너) / 46T(아우터)
+  var SRAM_CASSETTE = Object.freeze([10, 11, 12, 13, 14, 15, 17, 19, 21, 24, 28, 33]);
+  var SRAM_CHAINRINGS = Object.freeze([33, 46]);
+  // 24개 조합(2 체인링 × 12 카세트)을 기어비(front/rear) 오름차순으로 정렬해 1~24단으로 매핑
+  function buildSramGears() {
+    var list = [];
+    for (var f = 0; f < SRAM_CHAINRINGS.length; f++) {
+      for (var r = 0; r < SRAM_CASSETTE.length; r++) {
+        list.push({ front: SRAM_CHAINRINGS[f], rear: SRAM_CASSETTE[r], ratio: SRAM_CHAINRINGS[f] / SRAM_CASSETTE[r] });
+      }
+    }
+    list.sort(function (a, b) { return a.ratio - b.ratio || b.rear - a.rear || a.front - b.front; });
+    return list.map(function (g, i) {
+      return { gear: i + 1, front: g.front, rear: g.rear, ratio: g.ratio, combo: g.front + '×' + g.rear };
+    });
   }
+  var SRAM_GEARS = buildSramGears();
+  var ZWIFT_GEARS = GEAR_RATIOS.map(function (r, i) { return { gear: i + 1, front: null, rear: null, ratio: r, combo: '' }; });
+  var GEAR_PRESETS = {
+    sram: { id: 'sram', label: 'SRAM 46-33 / 10-33', short: 'SRAM 12단', gears: SRAM_GEARS, cassette: SRAM_CASSETTE, chainrings: SRAM_CHAINRINGS },
+    zwift: { id: 'zwift', label: 'Zwift 기본 24단', short: 'Zwift 24단', gears: ZWIFT_GEARS }
+  };
+  var DEFAULT_GEAR_PRESET = 'sram';
+  function normalizePresetId(id) { return (typeof id === 'string' && GEAR_PRESETS[id]) ? id : DEFAULT_GEAR_PRESET; }
+  // 저장값 해석: 구버전(v1) 저장에는 gearPreset이 없으므로 새 기본값 SRAM으로 자연스럽게 이전
+  function resolveGearPreset(saved) {
+    if (saved && typeof saved === 'object' && typeof saved.gearPreset === 'string' && GEAR_PRESETS[saved.gearPreset]) return saved.gearPreset;
+    return DEFAULT_GEAR_PRESET;
+  }
+  function gearPreset(presetId) { return GEAR_PRESETS[normalizePresetId(presetId)]; }
+  function gearPresetLabel(presetId) { return gearPreset(presetId).label; }
+  function gearInfo(gear, presetId) {
+    var set = gearPreset(presetId).gears;
+    var g = Math.min(set.length, Math.max(1, Math.round(Number(gear) || 1)));
+    return set[g - 1];
+  }
+  function gearRatio(gear, presetId) { return gearInfo(gear, presetId).ratio; }
 
   // ---------- 거리/GPX/코스 ----------
   function haversine(lat1, lon1, lat2, lon2) {
@@ -795,16 +904,28 @@ const Core = (function () {
     return (courseAt(course, d1).ele - courseAt(course, d0).ele) / (d1 - d0) * 100;
   }
 
-  // ---------- 내장 데모 코스 (약 8 km, 남산 스타일: 완만 → 오르막 → 다운힐) ----------
+  // ---------- 내장 데모 코스 (약 10 km, 실제 남산 순환로 근사: 소월로 → 장충단로 → 퇴계로 → 소파로) ----------
+  // 좌표: OpenStreetMap의 남산 도로(소월로·장충단로·퇴계로·소파로) 형상을 약 10 m 허용오차로 단순화한 근사 폴리라인.
+  // 경로: 회현(37.5604, 126.9755) → 소월로로 남산 서·남쪽 → 장충단로 동쪽 → 퇴계로 북쪽 → 소파로 → 소월로.
+  var DEMO_ROUTE = [
+    [37.56040, 126.97550], [37.56019, 126.97573], [37.55905, 126.97573], [37.55768, 126.97632], [37.55680, 126.97645],
+    [37.55595, 126.97697], [37.55523, 126.97662], [37.55408, 126.97873], [37.55320, 126.97900], [37.55242, 126.98001],
+    [37.55215, 126.98059], [37.55221, 126.98200], [37.55162, 126.98269], [37.55059, 126.98347], [37.54932, 126.98376],
+    [37.54840, 126.98434], [37.54699, 126.98449], [37.54640, 126.98563], [37.54603, 126.98739], [37.54624, 126.98877],
+    [37.54614, 126.98926], [37.54540, 126.99035], [37.54428, 126.99113], [37.54332, 126.99120], [37.54282, 126.99148],
+    [37.54267, 126.99187], [37.54260, 126.99353], [37.54210, 126.99530], [37.54099, 126.99730], [37.54096, 126.99818],
+    [37.54125, 126.99889], [37.54373, 127.00209], [37.54411, 127.00237], [37.54576, 127.00257], [37.54640, 127.00310],
+    [37.54736, 127.00302], [37.54807, 127.00185], [37.54965, 126.99990], [37.55027, 126.99969], [37.55071, 126.99995],
+    [37.55250, 127.00213], [37.55419, 127.00278], [37.55559, 127.00407], [37.55883, 127.00580], [37.56036, 127.00564],
+    [37.56160, 127.00420], [37.56230, 127.00310], [37.56299, 127.00199], [37.56215, 126.99847], [37.56212, 126.99761],
+    [37.56113, 126.99319], [37.56101, 126.99320], [37.56119, 126.98935], [37.56100, 126.98754], [37.56082, 126.98823],
+    [37.56027, 126.98844], [37.55954, 126.98811], [37.55904, 126.98739], [37.55831, 126.98734], [37.55747, 126.98689],
+    [37.55724, 126.98620], [37.55680, 126.98581], [37.55653, 126.98505], [37.55612, 126.98464], [37.55608, 126.98410],
+    [37.55486, 126.98358], [37.55443, 126.98276], [37.55513, 126.98097], [37.55621, 126.97891], [37.55595, 126.97697],
+    [37.55669, 126.97656], [37.55770, 126.97639], [37.55902, 126.97582], [37.56042, 126.97580], [37.56040, 126.97550]
+  ];
   function buildDemoRoute() {
-    var corners = [
-      [37.5470, 126.9770],
-      [37.5600, 126.9770],
-      [37.5600, 127.0000],
-      [37.5425, 127.0000],
-      [37.5425, 126.9770],
-      [37.5470, 126.9770]
-    ];
+    var corners = DEMO_ROUTE;
     var latlon = [[corners[0][0], corners[0][1]]];
     var c, k;
     for (c = 1; c < corners.length; c++) {
@@ -1022,9 +1143,13 @@ const Core = (function () {
     parseKeypadFrame: parseKeypadFrame, createShiftDetector: createShiftDetector,
     // gears
     GEAR_RATIOS: GEAR_RATIOS, GEAR_COUNT: GEAR_COUNT, gearRatio: gearRatio,
+    SRAM_CASSETTE: SRAM_CASSETTE, SRAM_CHAINRINGS: SRAM_CHAINRINGS, SRAM_GEARS: SRAM_GEARS, ZWIFT_GEARS: ZWIFT_GEARS,
+    GEAR_PRESETS: GEAR_PRESETS, DEFAULT_GEAR_PRESET: DEFAULT_GEAR_PRESET,
+    buildSramGears: buildSramGears, normalizePresetId: normalizePresetId, resolveGearPreset: resolveGearPreset,
+    gearPreset: gearPreset, gearPresetLabel: gearPresetLabel, gearInfo: gearInfo,
     // geo / course
     haversine: haversine, parseGPX: parseGPX, buildCourse: buildCourse, courseAt: courseAt, gradeOver: gradeOver,
-    buildDemoRoute: buildDemoRoute, buildDemoGPX: buildDemoGPX,
+    DEMO_ROUTE: DEMO_ROUTE, buildDemoRoute: buildDemoRoute, buildDemoGPX: buildDemoGPX,
     // physics / format
     GRAVITY: GRAVITY, CW_A: CW_A, CRR: CRR, WHEEL_CIRCUMFERENCE: WHEEL_CIRCUMFERENCE,
     dragForce: dragForce, stepSpeed: stepSpeed, cadenceFor: cadenceFor,
@@ -1052,10 +1177,12 @@ function initApp() {
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
 
   // ---------- settings & state ----------
-  var STORE_KEY = 'gpxVirtualShift.v1';
-  var settings = { riderKg: 69, bikeKg: 8, difficulty: 100, minGrade: -10, maxGrade: 15 };
+  // v2: gearPreset 추가 + 기본값 SRAM. v1 저장값은 읽기만 해서 v2로 이전(기어 프리셋은 새 기본값 SRAM).
+  var STORE_KEY = 'gpxVirtualShift.v2';
+  var LEGACY_STORE_KEYS = ['gpxVirtualShift.v1'];
+  var settings = { riderKg: 69, bikeKg: 8, difficulty: 100, minGrade: -10, maxGrade: 15, gearPreset: Core.DEFAULT_GEAR_PRESET };
   var state = {
-    gear: 12, simMode: true, paused: false, finished: false, demo: true,
+    gear: 13, simMode: true, paused: false, finished: false, demo: true,
     course: null, courseSource: 'demo',
     distance: 0, speed: 0, elapsed: 0, power: 0, cadence: 0, hr: 0,
     grade: 0, effGrade: 0, nextGrade: 0, lastEle: 0, riddenAscent: 0,
@@ -1065,24 +1192,33 @@ function initApp() {
   function loadSettings() {
     try {
       var raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return;
-      var saved = JSON.parse(raw);
-      if (!saved || typeof saved !== 'object') return;
+      var saved = null, fromLegacy = false;
+      if (raw) { try { saved = JSON.parse(raw); } catch (e0) { saved = null; } }
+      if (!saved || typeof saved !== 'object') {
+        for (var li = 0; li < LEGACY_STORE_KEYS.length && !saved; li++) {
+          var oldRaw = localStorage.getItem(LEGACY_STORE_KEYS[li]);
+          if (oldRaw) { try { saved = JSON.parse(oldRaw); fromLegacy = true; } catch (e1) { saved = null; } }
+        }
+      }
+      if (!saved || typeof saved !== 'object') { settings.gearPreset = Core.resolveGearPreset(null); return; }
       if (isFinite(saved.riderKg)) settings.riderKg = clamp(Number(saved.riderKg), 30, 200);
       if (isFinite(saved.bikeKg)) settings.bikeKg = clamp(Number(saved.bikeKg), 3, 30);
       if (isFinite(saved.difficulty)) settings.difficulty = clamp(Math.round(Number(saved.difficulty)), 25, 100);
       if (isFinite(saved.minGrade)) settings.minGrade = clamp(Number(saved.minGrade), -25, 0);
       if (isFinite(saved.maxGrade)) settings.maxGrade = clamp(Number(saved.maxGrade), 0, 25);
       if (settings.minGrade >= settings.maxGrade) { settings.minGrade = -10; settings.maxGrade = 15; }
+      settings.gearPreset = Core.resolveGearPreset(saved);
       if (isFinite(saved.gear)) state.gear = clamp(Math.round(Number(saved.gear)), 1, Core.GEAR_COUNT);
       if (typeof saved.simMode === 'boolean') state.simMode = saved.simMode;
+      if (fromLegacy) saveSettings(); // v1 → v2 키로 이전 저장 (프리셋은 SRAM 기본값)
     } catch (e) { /* 저장소가 막혀 있으면 기본값 */ }
   }
   function saveSettings() {
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify({
         riderKg: settings.riderKg, bikeKg: settings.bikeKg, difficulty: settings.difficulty,
-        minGrade: settings.minGrade, maxGrade: settings.maxGrade, gear: state.gear, simMode: state.simMode
+        minGrade: settings.minGrade, maxGrade: settings.maxGrade, gearPreset: settings.gearPreset,
+        gear: state.gear, simMode: state.simMode
       }));
     } catch (e) { /* ignore */ }
   }
@@ -1359,9 +1495,10 @@ function initApp() {
   }
   function sendGearToTrainer() {
     if (!trainer.ready || !trainer.syncRx || state.simMode) return;
-    var ratio = Core.gearRatio(state.gear);
+    var info = Core.gearInfo(state.gear, settings.gearPreset);
+    var ratio = info.ratio;
     var bytes = Core.encodeGearCommand(ratio, settings.bikeKg, settings.riderKg);
-    writeChar(trainer.syncRx, bytes, '트레이너 Physical 기어 ' + state.gear + ' (비율 ' + ratio.toFixed(2) + ')');
+    writeChar(trainer.syncRx, bytes, '트레이너 Physical 기어 ' + state.gear + (info.combo ? ' (' + info.combo + ')' : '') + ' (비율 ' + ratio.toFixed(2) + ')');
   }
   function flushTrainerState() {
     if (!trainer.ready || !trainer.syncRx || state.simMode) return;
@@ -1623,9 +1760,16 @@ function initApp() {
     }
   }
   function renderGear() {
-    var ratio = Core.gearRatio(state.gear);
+    var pid = settings.gearPreset;
+    var info = Core.gearInfo(state.gear, pid);
     setText($('gearNum'), String(state.gear));
-    setText($('gearRatio'), ratio.toFixed(2));
+    setText($('gearRatio'), info.ratio.toFixed(2));
+    setText($('gearPresetTag'), Core.gearPreset(pid).label);
+    var comboEl = $('gearCombo');
+    if (comboEl) {
+      if (info.combo) comboEl.textContent = info.combo;
+      comboEl.hidden = !info.combo;
+    }
     var ramp = $('gearRamp');
     if (!ramp) return;
     var bars = ramp.children;
@@ -1642,9 +1786,236 @@ function initApp() {
     saveSettings();
     renderGear();
     if (!state.simMode) sendGearToTrainer();
-    log('INFO', '기어 ' + prev + ' → ' + next + ' (기어비 ' + Core.gearRatio(next).toFixed(2) + ')' + (source === 'key' ? ' [키보드]' : source === 'click' ? ' [클릭 V2]' : ''));
+    var info = Core.gearInfo(next, settings.gearPreset);
+    log('INFO', '기어 ' + prev + ' → ' + next + (info.combo ? ' (' + info.combo + ')' : '') + ' (기어비 ' + info.ratio.toFixed(2) + ')' + (source === 'key' ? ' [키보드]' : source === 'click' ? ' [클릭 V2]' : ''));
   }
   function shiftGear(delta, source) { setGear(state.gear + delta, source); }
+  function applyGearPreset(id, notify) {
+    var pid = Core.normalizePresetId(id);
+    settings.gearPreset = pid;
+    var sel = $('gearPreset'); if (sel) sel.value = pid;
+    setText($('gearPresetNote'), Core.gearPreset(pid).short);
+    state.gear = clamp(state.gear, 1, Core.GEAR_COUNT);
+    saveSettings();
+    renderGear();
+    if (!state.simMode) sendGearToTrainer();
+    var info = Core.gearInfo(state.gear, pid);
+    log('INFO', '기어 세팅 변경: ' + Core.gearPreset(pid).label + ' · ' + state.gear + '단 ' + (info.combo ? info.combo + ' ' : '') + '(기어비 ' + info.ratio.toFixed(2) + ')');
+    if (notify) toast('기어 세팅: ' + Core.gearPreset(pid).label);
+    updateReadouts();
+  }
+
+  // ---------- map (Leaflet + OpenStreetMap/CARTO 타일, 타일이 안 되면 인라인 SVG 경로 폴백) ----------
+  var LEAFLET_VERSION = '1.9.4';
+  var LEAFLET_JS_URLS = [
+    'https://unpkg.com/leaflet@' + LEAFLET_VERSION + '/dist/leaflet.js',
+    'https://cdn.jsdelivr.net/npm/leaflet@' + LEAFLET_VERSION + '/dist/leaflet.js'
+  ];
+  var LEAFLET_CSS_URLS = [
+    'https://unpkg.com/leaflet@' + LEAFLET_VERSION + '/dist/leaflet.css',
+    'https://cdn.jsdelivr.net/npm/leaflet@' + LEAFLET_VERSION + '/dist/leaflet.css'
+  ];
+  var TILE_STYLES = {
+    dark: { label: '다크', url: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: 'abcd', maxZoom: 20 },
+    light: { label: '밝게', url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', attribution: '&copy; OpenStreetMap contributors &copy; CARTO', subdomains: 'abcd', maxZoom: 20 }
+  };
+  var mapState = {
+    loading: false, ready: false, live: false, map: null, layer: null, polyline: null, halo: null,
+    rider: null, startM: null, finishM: null, follow: false, style: 'dark', tileLoads: 0, tileErrors: 0,
+    fallbackGeom: null, tileTimer: null
+  };
+
+  function loadLeafletCss(i) {
+    i = i || 0;
+    if (i >= LEAFLET_CSS_URLS.length) return;
+    var link = document.createElement('link');
+    link.rel = 'stylesheet'; link.href = LEAFLET_CSS_URLS[i]; link.crossOrigin = '';
+    link.onerror = function () { loadLeafletCss(i + 1); };
+    document.head.appendChild(link);
+  }
+  function loadLeaflet(done) {
+    if (window.L && window.L.map) { done(true); return; }
+    if (mapState.loading) return;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      done(false); log('WARN', '오프라인 상태 — 지도 대신 SVG 경로 폴백을 표시합니다'); return;
+    }
+    mapState.loading = true;
+    loadLeafletCss(0);
+    var i = 0;
+    (function next() {
+      if (i >= LEAFLET_JS_URLS.length) { mapState.loading = false; done(false); return; }
+      var s = document.createElement('script');
+      s.src = LEAFLET_JS_URLS[i++]; s.async = true;
+      s.onload = function () { mapState.loading = false; done(!!(window.L && window.L.map)); };
+      s.onerror = function () { next(); };
+      document.head.appendChild(s);
+    })();
+  }
+  function setMapLive(live) {
+    mapState.live = !!live;
+    var wrap = $('mapWrap');
+    if (wrap) wrap.classList.toggle('live', mapState.live);
+    var badge = $('mapBadge');
+    if (badge) badge.hidden = mapState.live;
+    if (mapState.live && mapState.map) { try { mapState.map.invalidateSize(); } catch (e) { /* ignore */ } }
+  }
+  function initMap() {
+    var L = window.L;
+    if (!L || !L.map) { setMapLive(false); log('WARN', '지도 라이브러리(Leaflet)를 불러오지 못해 인라인 SVG 경로 폴백을 표시합니다'); return; }
+    var el = $('map');
+    if (!el) return;
+    var map = L.map(el, { zoomControl: false, attributionControl: true, preferCanvas: true, minZoom: 3, maxZoom: 19, zoomSnap: 0.25, zoomDelta: 0.5 });
+    map.attributionControl.setPrefix(false);
+    map.attributionControl.setPosition('bottomright');
+    mapState.map = map;
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    map.on('dragstart', function () { setMapFollow(false); });
+    mapState.ready = true;
+    applyTileStyle();
+    if (typeof ResizeObserver !== 'undefined') {
+      var mro = new ResizeObserver(function () { try { map.invalidateSize(); } catch (e) { /* ignore */ } });
+      mro.observe($('mapWrap'));
+    } else {
+      window.addEventListener('resize', function () { try { map.invalidateSize(); } catch (e) { /* ignore */ } });
+    }
+    renderMap();
+    log('INFO', '지도 준비 완료 — Leaflet ' + (L.version || '') + ' · 타일 ' + TILE_STYLES[mapState.style].label);
+  }
+  function applyTileStyle() {
+    var map = mapState.map;
+    if (!map || !window.L) return;
+    if (mapState.layer) { try { map.removeLayer(mapState.layer); } catch (e) { /* ignore */ } mapState.layer = null; }
+    var cfg = TILE_STYLES[mapState.style];
+    mapState.tileLoads = 0; mapState.tileErrors = 0;
+    var layer = window.L.tileLayer(cfg.url, { attribution: cfg.attribution, subdomains: cfg.subdomains, maxZoom: cfg.maxZoom });
+    layer.on('tileload', function () {
+      mapState.tileLoads++;
+      if (!mapState.live) { setMapLive(true); if (!mapState.follow) fitCourse(); }
+    });
+    layer.on('tileerror', function () { mapState.tileErrors++; });
+    layer.addTo(map);
+    mapState.layer = layer;
+    setMapLive(false);
+    clearTimeout(mapState.tileTimer);
+    mapState.tileTimer = setTimeout(function () {
+      if (!mapState.live && mapState.tileLoads === 0) log('WARN', '지도 타일 응답이 없어 인라인 SVG 경로 폴백을 표시합니다 (오프라인 환경)');
+    }, 7000);
+    var btn = $('btnMapStyle'); if (btn) btn.textContent = '🗺 타일: ' + cfg.label;
+  }
+  function routeLatLngs(course) {
+    var stride = Math.max(1, Math.floor(course.n / 900));
+    var pts = [];
+    for (var i = 0; i < course.n; i += stride) pts.push([course.lat[i], course.lon[i]]);
+    var last = course.n - 1;
+    if (last % stride !== 0) pts.push([course.lat[last], course.lon[last]]);
+    return pts;
+  }
+  function fitCourse() {
+    var map = mapState.map, c = state.course;
+    if (!map || !c || !window.L) return;
+    try { map.fitBounds(window.L.latLngBounds(routeLatLngs(c)), { padding: [22, 22] }); } catch (e) { /* ignore */ }
+  }
+  function setMapFollow(on) {
+    mapState.follow = !!on;
+    var btn = $('btnMapFollow');
+    if (btn) { btn.classList.toggle('on', mapState.follow); btn.setAttribute('aria-pressed', mapState.follow ? 'true' : 'false'); }
+    if (mapState.follow) {
+      var c = state.course;
+      if (c && mapState.ready && mapState.map && window.L) {
+        var at = Core.courseAt(c, state.distance);
+        mapState.map.setView([at.lat, at.lon], Math.max(mapState.map.getZoom(), 15), { animate: true });
+      } else {
+        log('INFO', '내 위치 따라가기: 지도 타일을 불러오면 자동으로 따라갑니다 (지금은 SVG 폴백)');
+      }
+    }
+  }
+  function renderMap() {
+    var course = state.course;
+    if (!course) return;
+    renderMapFallback();
+    if (!mapState.ready || !window.L || !mapState.map) return;
+    var L = window.L, map = mapState.map;
+    if (mapState.halo) { map.removeLayer(mapState.halo); mapState.halo = null; }
+    if (mapState.polyline) { map.removeLayer(mapState.polyline); mapState.polyline = null; }
+    if (mapState.startM) { map.removeLayer(mapState.startM); mapState.startM = null; }
+    if (mapState.finishM) { map.removeLayer(mapState.finishM); mapState.finishM = null; }
+    if (mapState.rider) { map.removeLayer(mapState.rider); mapState.rider = null; }
+    var latlngs = routeLatLngs(course);
+    mapState.halo = L.polyline(latlngs, { color: '#38bdf8', weight: 11, opacity: 0.22, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
+    mapState.polyline = L.polyline(latlngs, { color: '#38bdf8', weight: 4.5, opacity: 0.95, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
+    mapState.startM = L.circleMarker(latlngs[0], { radius: 6, color: '#ffffff', weight: 2, fillColor: '#22c55e', fillOpacity: 1, interactive: false }).addTo(map);
+    mapState.finishM = L.circleMarker(latlngs[latlngs.length - 1], { radius: 6, color: '#ffffff', weight: 2, fillColor: '#f97316', fillOpacity: 1, interactive: false }).addTo(map);
+    mapState.rider = L.marker([course.lat[0], course.lon[0]], {
+      icon: L.divIcon({ className: '', html: '<div class="rider-marker"><span class="pulse"></span><span class="dot"></span></div>', iconSize: [24, 24], iconAnchor: [12, 12] }),
+      interactive: false, keyboard: false, zIndexOffset: 1000
+    }).addTo(map);
+    updateMapRider();
+    if (!mapState.follow) fitCourse();
+  }
+  function updateMapRider() {
+    var c = state.course;
+    if (!c) return;
+    var at = Core.courseAt(c, state.distance);
+    if (mapState.ready && mapState.rider && mapState.map) {
+      var ll = [at.lat, at.lon];
+      mapState.rider.setLatLng(ll);
+      if (mapState.follow && mapState.live) {
+        mapState.map.setView(ll, Math.max(mapState.map.getZoom(), 15), { animate: false });
+      }
+    }
+    updateMapFallbackRider(at.lat, at.lon);
+  }
+  function renderMapFallback() {
+    var c = state.course, wrap = $('mapWrap'), svg = $('mapFallback');
+    if (!c || !wrap || !svg) return;
+    var W = Math.max(200, Math.round(wrap.clientWidth)), H = Math.max(140, Math.round(wrap.clientHeight));
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    var pad = 16, i;
+    var minLat = Infinity, maxLat = -Infinity, minLon = Infinity, maxLon = -Infinity;
+    for (i = 0; i < c.n; i++) {
+      if (c.lat[i] < minLat) minLat = c.lat[i];
+      if (c.lat[i] > maxLat) maxLat = c.lat[i];
+      if (c.lon[i] < minLon) minLon = c.lon[i];
+      if (c.lon[i] > maxLon) maxLon = c.lon[i];
+    }
+    var lat0 = (minLat + maxLat) / 2;
+    var kx = Math.cos(lat0 * Math.PI / 180) * 111320, ky = 110540;
+    var spanX = Math.max(1, (maxLon - minLon) * kx), spanY = Math.max(1, (maxLat - minLat) * ky);
+    var scale = Math.min((W - pad * 2) / spanX, (H - pad * 2) / spanY);
+    var offX = (W - spanX * scale) / 2, offY = (H - spanY * scale) / 2;
+    var xOf = function (lat, lon) { return offX + (lon - minLon) * kx * scale; };
+    var yOf = function (lat, lon) { return H - (offY + (lat - minLat) * ky * scale); };
+    mapState.fallbackGeom = { xOf: xOf, yOf: yOf };
+    var bx = offX.toFixed(1), by = offY.toFixed(1), bw = (spanX * scale).toFixed(1), bh = (spanY * scale).toFixed(1);
+    var grid = '<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="10" fill="rgba(56,189,248,.05)" stroke="rgba(148,163,184,.2)" stroke-width="1"/>';
+    for (var gx = 1; gx < 4; gx++) {
+      var xx = (offX + spanX * scale * gx / 4).toFixed(1);
+      grid += '<line class="fb-grid-line" x1="' + xx + '" y1="' + by + '" x2="' + xx + '" y2="' + (offY + spanY * scale).toFixed(1) + '"/>';
+    }
+    for (var gy = 1; gy < 4; gy++) {
+      var yy = (offY + spanY * scale * gy / 4).toFixed(1);
+      grid += '<line class="fb-grid-line" x1="' + bx + '" y1="' + yy + '" x2="' + (offX + spanX * scale).toFixed(1) + '" y2="' + yy + '"/>';
+    }
+    $('mapFbGrid').innerHTML = grid;
+    var stride = Math.max(1, Math.floor(c.n / 420));
+    var d = '';
+    for (i = 0; i < c.n; i += stride) d += (d ? ' L' : 'M') + xOf(c.lat[i], c.lon[i]).toFixed(1) + ',' + yOf(c.lat[i], c.lon[i]).toFixed(1);
+    var li = c.n - 1;
+    if (li % stride !== 0) d += ' L' + xOf(c.lat[li], c.lon[li]).toFixed(1) + ',' + yOf(c.lat[li], c.lon[li]).toFixed(1);
+    $('mapFbGlow').setAttribute('d', d);
+    $('mapFbLine').setAttribute('d', d);
+    var st = $('mapFbStart'); st.setAttribute('cx', xOf(c.lat[0], c.lon[0]).toFixed(1)); st.setAttribute('cy', yOf(c.lat[0], c.lon[0]).toFixed(1));
+    var fi = $('mapFbFinish'); fi.setAttribute('cx', xOf(c.lat[li], c.lon[li]).toFixed(1)); fi.setAttribute('cy', yOf(c.lat[li], c.lon[li]).toFixed(1));
+    var nt = $('mapFbNorth'); nt.setAttribute('x', (W - 12).toFixed(1)); nt.setAttribute('y', '20');
+    var lb = $('mapFbLabel'); lb.setAttribute('x', '12'); lb.setAttribute('y', (H - 10).toFixed(1));
+    var at0 = Core.courseAt(c, state.distance);
+    updateMapFallbackRider(at0.lat, at0.lon);
+  }
+  function updateMapFallbackRider(lat, lon) {
+    var g = mapState.fallbackGeom, el = $('mapFbRider');
+    if (!g || !el) return;
+    el.setAttribute('transform', 'translate(' + g.xOf(lat, lon).toFixed(1) + ' ' + g.yOf(lat, lon).toFixed(1) + ')');
+  }
 
   // ---------- course & profile ----------
   var profGeom = null;
@@ -1660,8 +2031,10 @@ function initApp() {
     renderCourseInfo();
     renderProfile();
     renderGear();
+    renderMap();
     updateReadouts();
     updateProfileMarker();
+    updateMapRider();
     var maxG = -Infinity, minG = Infinity;
     for (var i = 0; i < course.n; i++) {
       if (course.grade[i] > maxG) maxG = course.grade[i];
@@ -1768,7 +2141,7 @@ function initApp() {
     state.effGrade = effectiveTrainerGrade();
     state.paused = false;
     var bp = $('btnPause'); if (bp) bp.textContent = '일시정지';
-    updateReadouts(); updateProfileMarker();
+    updateReadouts(); updateProfileMarker(); updateMapRider();
     if (!silent) log('INFO', '라이딩을 처음부터 다시 시작합니다');
   }
   function avgPower() {
@@ -1778,7 +2151,7 @@ function initApp() {
   }
   function pushSample(at) {
     if (!state.course) return;
-    var ratio = Core.gearRatio(state.gear);
+    var ratio = Core.gearInfo(state.gear, settings.gearPreset).ratio;
     state.samples.push({
       t: state.elapsed, timeMs: state.startTimeMs + Math.round(state.elapsed * 1000),
       dist: state.distance, lat: at.lat, lon: at.lon, ele: at.ele,
@@ -1809,7 +2182,7 @@ function initApp() {
     state.nextGrade = Core.gradeOver(course, state.distance, 500);
 
     if (state.simMode) {
-      var ratio = Core.gearRatio(state.gear);
+      var ratio = Core.gearInfo(state.gear, settings.gearPreset).ratio;
       var rawCad = Core.cadenceFor(state.speed, ratio);
       var p = 172 + 14 * Math.sin(state.elapsed / 9) + 6 * Math.sin(state.elapsed / 2.3);
       if (state.grade > 3) p += 12;
@@ -2012,6 +2385,7 @@ function initApp() {
       lastUiAt = now;
       updateReadouts();
       updateProfileMarker();
+      updateMapRider();
     }
     requestAnimationFrame(frame);
   }
@@ -2026,6 +2400,8 @@ function initApp() {
     $('minGrade').value = String(settings.minGrade);
     $('maxGrade').value = String(settings.maxGrade);
     $('simToggle').checked = state.simMode;
+    $('gearPreset').value = settings.gearPreset;
+    setText($('gearPresetNote'), Core.gearPreset(settings.gearPreset).short);
     renderGear();
     if (!bleSupported) showBleNotice();
 
@@ -2039,6 +2415,14 @@ function initApp() {
     $('btnDemo').addEventListener('click', function () { loadDemo(); toast('데모 코스 로드'); });
     $('btnPause').addEventListener('click', togglePause);
     $('btnReset').addEventListener('click', function () { resetRide(false); });
+    $('gearPreset').addEventListener('change', function () { applyGearPreset(this.value, true); });
+    $('btnMapFit').addEventListener('click', function () { setMapFollow(false); if (mapState.live) fitCourse(); else renderMapFallback(); });
+    $('btnMapFollow').addEventListener('click', function () { setMapFollow(!mapState.follow); });
+    $('btnMapStyle').addEventListener('click', function () {
+      mapState.style = mapState.style === 'dark' ? 'light' : 'dark';
+      applyTileStyle();
+      log('INFO', '지도 타일 스타일: ' + TILE_STYLES[mapState.style].label);
+    });
     $('btnTcx').addEventListener('click', saveTCX);
     $('btnCsv').addEventListener('click', saveCSV);
     $('btnCopyLog').addEventListener('click', copyLog);
@@ -2067,24 +2451,33 @@ function initApp() {
     document.addEventListener('keydown', onKeyDown);
 
     if (typeof ResizeObserver !== 'undefined') {
-      var ro = new ResizeObserver(function () { renderProfile(); updateProfileMarker(); });
+      var ro = new ResizeObserver(function () {
+        renderProfile(); updateProfileMarker(); renderMapFallback();
+        if (mapState.ready && mapState.map) { try { mapState.map.invalidateSize(); } catch (e) { /* ignore */ } }
+      });
       ro.observe($('profWrap'));
+      ro.observe($('mapWrap'));
     } else {
-      window.addEventListener('resize', function () { renderProfile(); updateProfileMarker(); });
+      window.addEventListener('resize', function () { renderProfile(); updateProfileMarker(); renderMapFallback(); });
     }
 
     loadDemo();
     updateConnUI();
+    loadLeaflet(function (ok) {
+      if (ok) initMap();
+      else { setMapLive(false); log('WARN', '지도 라이브러리(Leaflet)를 불러오지 못해 인라인 SVG 경로 폴백을 표시합니다'); }
+    });
     log('INFO', '앱 초기화 완료 — 시뮬레이션 모드로 데모 코스를 바로 달릴 수 있습니다. (Web Bluetooth ' + (bleSupported ? '지원됨' : '미지원 — Bluefy/크롬 필요') + ')');
     requestAnimationFrame(frame);
 
     // 스모크 테스트/디버깅용 훅
     window.GPXVirtualShift = {
-      core: Core, state: state, settings: settings,
+      core: Core, state: state, settings: settings, map: mapState,
       api: {
         shiftGear: shiftGear, setGear: setGear, setSimMode: setSimMode, stepRide: stepRide, resetRide: resetRide,
         loadDemo: loadDemo, loadGPXFile: loadGPXFile, saveTCX: saveTCX, saveCSV: saveCSV, buildRideObject: buildRideObject,
         effectiveTrainerGrade: effectiveTrainerGrade, togglePause: togglePause, renderProfile: renderProfile,
+        applyGearPreset: applyGearPreset, setMapFollow: setMapFollow, fitCourse: fitCourse, applyTileStyle: applyTileStyle,
         getLogText: logPlainText, getProfGeom: function () { return profGeom; }
       }
     };
