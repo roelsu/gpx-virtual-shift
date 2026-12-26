@@ -13,7 +13,7 @@
 
 1. App Store에서 **Bluefy – Browser for BLE** 설치 (iOS Safari는 Web Bluetooth 미지원).
 2. Bluefy 주소창에 위 **HTTPS 주소**를 입력해 열기. `file://`·`http://`에서는 Web Bluetooth가 막힙니다.
-3. **트레이너 연결** → `KICKR MOVE` 선택 → **클릭 V2 연결** → `Zwift Click` 선택.
+3. **트레이너 연결** → `KICKR MOVE` 선택 → **클릭 V2 연결** → `Zwift Click` 선택 → (선택) **심박계 연결** → 심박계 선택.
 
 ### 데스크톱
 
@@ -22,7 +22,8 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 
 ## 주요 기능 (v2)
 
-- 상단 연결 바: 트레이너 연결 · 클릭 V2 연결 · 시뮬레이션 모드 토글(기본 ON, 장비 없이 데모 주행)
+- 상단 연결 바: 트레이너 연결 · 클릭 V2 연결 · **심박계 연결** · 시뮬레이션 모드 토글(기본 ON, 장비 없이 데모 주행)
+- **BLE 심박계(Heart Rate Monitor)**: 표준 GATT **Heart Rate Service(`0x180D` / `'heart_rate'`)** 로 `requestDevice({ filters: [{ services: ['heart_rate'] }] })` 필터, **Heart Rate Measurement(`0x2A37`)** 알림 구독. `flags & 0x01`로 uint8(offset 1)/uint16 LE(offset 1..2) HR 파싱(20~250 bpm 범위 밖·0·잘린 프레임은 무시). 연결 중 버튼을 다시 누르면 해제(`disconnect`), `gattserverdisconnected` 처리와 디버그 로그 기록. 심박계 값이 들어오면 시뮬레이션 심박보다 **실제 값 우선**으로 표시·기록(TCX `HeartRateBpm`/Lap `AverageHeartRateBpm`·`MaximumHeartRateBpm`, CSV `hr_bpm`)되며, 끊기거나 5초 넘게 값이 없으면 기존 시뮬레이션 심박으로 돌아갑니다
 - GPX 불러오기(`<input type=file accept=".gpx">`) + 내장 데모 코스(**실제 남산 순환로 근사**: 소월로 → 장충단로 → 퇴계로 → 소파로, **약 9.91 km, +232 m, −7.3% ~ +7.9%**, 회현 37.5604,126.9755 출발)
 - Haversine 거리 → 5 m 리샘플 → 고도·경사 평활화(±25 m 중심차분, ±20 m 이동평균) → SVG 고도 프로파일 + 실시간 위치 마커
 - **코스 지도 (Leaflet 1.9.4 + Esri World Dark Gray 다크 타일·Reference 라벨 / OpenStreetMap 표준 밝은 타일)**: GPX 경로 폴리라인 + 실시간 이동 마커, `전체 코스 보기` · `내 위치 따라가기` 버튼, `타일: 다크/밝게` 전환. 아이패드 가로 화면에서는 고도 프로파일과 지도가 2단으로 나란히, 세로·모바일에서는 세로 1단으로 표시
@@ -52,6 +53,7 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 | 키패드 `0x23` | field1 = 32bit 비트맵(active-low, 0=눌림): `+`=0x1000, `B`=0x0020, `A/Y/Z`=0x10/0x40/0x80, `Minus`=0x0100 | Makinolo "Zwift Ride protocol", openzclick 실측 캡처, FreeShift |
 | Zwift 24단 기어비 | 0.75 0.87 0.99 1.11 1.23 1.38 1.53 1.68 1.86 2.04 2.22 2.40 2.61 2.82 3.03 3.24 3.49 3.74 3.99 4.24 4.54 4.84 5.14 5.49 | Zwift Insider, SHIFTR, swift-gears |
 | SRAM XG-1270 10-33T 카세트 | 10-11-12-13-14-15-17-19-21-24-28-33 (12단) | SRAM 공식 스펙, HLC / True Bicycles / Bikeinn 카탈로그 |
+| Heart Rate Service `0x180D` / Heart Rate Measurement `0x2A37` | flags bit0: 0 → uint8 HR @1, 1 → uint16 LE HR @1..2 (bit1–2 센서 접촉, bit3 Energy, bit4 RR) | Bluetooth SIG GATT Specification Supplement / Heart Rate Service 1.0 |
 
 ## 테스트 (로컬 사본 기준)
 
@@ -60,11 +62,12 @@ python3 tests/test_all.py
 ```
 
 - esprima 4.0.1 로 `<script>` 구문 검사
-- QuickJS 로 Core(순수 함수) 실행 후 106개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, 데모 코스 남산 좌표)
+- QuickJS 로 Core(순수 함수) 실행 후 126개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
 
 ## 알려진 한계 (v2)
 
 - 실제 KICKR MOVE / Click V2 하드웨어 미검증 — 커뮤니티 역공학 문서 기반 구현이며, 로그 패널로 프레임을 바로 확인·매핑 수정 가능.
+- BLE 심박계도 표준 GATT 프로토콜(파서 단위 테스트만 검증) 기준 구현이며 실기기 연동은 미검증입니다.
 - 왼쪽 Click V2 포드는 Zwift 앱의 24시간 언락이 필요(오른쪽 `+`/`B`만으로 변속 가능하도록 설계).
 - 가상 속도는 단순 1D 물리 모델(CdA 0.51 m², Crr 0.004, 구동효율 97%)로 계산합니다.
 - 지도 타일은 온라인일 때만 표시됩니다. 오프라인에서는 SVG 경로 폴백만 보이고, 타일 전환(다크/밝게)은 온라인일 때 반영됩니다.

@@ -236,6 +236,10 @@
         <button id="btnClick" class="conn-btn" type="button"><span class="dot"></span><span id="clickBtnLabel">클릭 V2 연결</span></button>
         <span id="clickName" class="conn-name">연결 안 됨</span>
       </div>
+      <div class="conn-item">
+        <button id="btnHr" class="conn-btn" type="button"><span class="dot"></span><span id="hrBtnLabel">심박계 연결</span></button>
+        <span id="hrName" class="conn-name">연결 안 됨</span>
+      </div>
       <label class="sim-switch" for="simToggle" title="실제 장비 없이 가상 파워/케이던스로 코스를 달려 봅니다">
         <input id="simToggle" type="checkbox" checked>
         <span class="track"><span class="thumb"></span></span>
@@ -401,7 +405,7 @@
       <ol>
         <li>App Store에서 <b>Bluefy – Browser for BLE</b> 앱을 설치하세요. (아이패드·아이폰의 Safari는 Web Bluetooth를 지원하지 않습니다.)</li>
         <li>이 파일은 <b>HTTPS 주소</b>로 열어야 합니다. Bluefy 주소창에 <b>https://…</b> 로 시작하는 주소를 입력하세요. (<b>file://</b> 로컬 파일이나 http 주소에서는 Web Bluetooth가 동작하지 않습니다.)</li>
-        <li><b>트레이너 연결</b> → 목록에서 KICKR MOVE 선택 → <b>클릭 V2 연결</b> → Zwift Click 선택. 처음에 Bluetooth 권한을 허용하세요.</li>
+        <li><b>트레이너 연결</b> → 목록에서 KICKR MOVE 선택 → <b>클릭 V2 연결</b> → Zwift Click 선택 → (선택) <b>심박계 연결</b> → 심박계 선택. 처음에 Bluetooth 권한을 허용하세요.</li>
         <li>데스크톱은 크롬 · 엣지(Windows/macOS/Android)에서 같은 방법으로 동작합니다.</li>
       </ol>
       <h3>2. 첫 하드웨어 테스트 순서</h3>
@@ -423,6 +427,12 @@
         <li>최소/최대 경사 클램프로 트레이너가 과도한 경사로 세팅되지 않습니다. (기본 −10% ~ +15%)</li>
         <li>트레이너 난이도는 실제 경사에 곱해져 트레이너로 보내는 경사를 줄입니다. (기본 100%)</li>
         <li>다른 앱(Zwift 등)이 트레이너나 컨트롤러를 잡고 있으면 연결되지 않습니다. 해당 앱을 먼저 종료하세요.</li>
+      </ul>
+      <h3>5. 심박계(Heart Rate Monitor) 연결</h3>
+      <ul>
+        <li>상단 <b>심박계 연결</b>을 누르면 표준 GATT <b>Heart Rate Service(0x180D)</b>를 광고하는 BLE 심박계(가슴 벨트·팔뚝형 등) 목록이 뜹니다. <b>Heart Rate Measurement(0x2A37)</b> 알림을 구독해 실시간 심박을 받습니다.</li>
+        <li>시뮬레이션 모드에서도 심박계 값이 들어오면 <b>실제 심박이 우선</b> 표시되고, 녹화 샘플(TCX <b>HeartRateBpm</b>·CSV <b>hr_bpm</b>)에도 실제 값이 기록됩니다. 연결을 끊거나 5초 넘게 값이 없으면 기존 시뮬레이션 심박으로 돌아갑니다.</li>
+        <li>다시 누르면 연결이 해제되고, 끊김(<b>gattserverdisconnected</b>)과 수신 값은 <b>BLE 디버그 로그</b>에 기록됩니다.</li>
       </ul>
       <div class="help-actions">
         <button id="btnTrainerAll" class="btn small" type="button">트레이너: 전체 BLE 목록에서 선택</button>
@@ -693,6 +703,38 @@ const Core = (function () {
         return { bitmap: frame.bitmap, pressed: frame.pressed, rising: rising, events: events, shift: shift };
       }
     };
+  }
+
+  // ---------- 표준 Heart Rate Service (0x180D) / Heart Rate Measurement (0x2A37) ----------
+  // Bluetooth SIG Heart Rate Measurement: byte0 = flags.
+  //   bit0 = 0 → uint8 HR at offset 1 / 1 → uint16 LE HR at offset 1..2
+  //   bit1 = 센서 접촉 지원, bit2 = 센서 접촉 감지, bit3 = Energy Expended, bit4 = RR-Interval (뒤 필드는 사용하지 않음)
+  var HR_MIN_BPM = 20, HR_MAX_BPM = 250;
+  function parseHeartRate(bytes) {
+    if (!bytes || bytes.length < 2) return null;
+    var flags = bytes[0];
+    var uint16 = (flags & 0x01) !== 0;
+    var hr;
+    if (uint16) {
+      if (bytes.length < 3) return null;
+      hr = bytes[1] | (bytes[2] << 8);
+    } else {
+      hr = bytes[1];
+    }
+    // 0 또는 비정상 범위(20 미만·250 초과)는 무시
+    if (!isFinite(hr) || hr < HR_MIN_BPM || hr > HR_MAX_BPM) return null;
+    var contact = (flags & 0x02) ? ((flags & 0x04) !== 0) : null;
+    return { hr: hr, uint16: uint16, contact: contact };
+  }
+  // 샘플 배열에서 유효 심박(>0)만 평균/최대 계산 (TCX Lap 요약·완주 로그용)
+  function hrSummary(samples) {
+    var n = 0, sum = 0, max = 0;
+    var list = samples || [];
+    for (var i = 0; i < list.length; i++) {
+      var h = Number(list[i].hr) || 0;
+      if (h > 0) { n++; sum += h; if (h > max) max = h; }
+    }
+    return { count: n, avg: n ? Math.round(sum / n) : 0, max: Math.round(max) };
   }
 
   // ---------- 기어 세팅 프리셋 ----------
@@ -1047,6 +1089,7 @@ const Core = (function () {
       energy += (sm.power || 0) * dt;
     }
     var kcal = Math.round(energy / 4184 / 0.24);
+    var hrs = hrSummary(samples);
 
     var out = '';
     out += '<?xml version="1.0" encoding="UTF-8"?>\n';
@@ -1059,6 +1102,14 @@ const Core = (function () {
     out += '        <DistanceMeters>' + totalDist.toFixed(1) + '</DistanceMeters>\n';
     out += '        <MaximumSpeed>' + (maxSpeed / 3.6).toFixed(3) + '</MaximumSpeed>\n';
     out += '        <Calories>' + kcal + '</Calories>\n';
+    if (hrs.count > 0) {
+      out += '        <AverageHeartRateBpm xsi:type="HeartRateInBeatsPerMinute_t">\n';
+      out += '          <Value>' + hrs.avg + '</Value>\n';
+      out += '        </AverageHeartRateBpm>\n';
+      out += '        <MaximumHeartRateBpm xsi:type="HeartRateInBeatsPerMinute_t">\n';
+      out += '          <Value>' + hrs.max + '</Value>\n';
+      out += '        </MaximumHeartRateBpm>\n';
+    }
     out += '        <Intensity>Active</Intensity>\n';
     out += '        <TriggerMethod>Manual</TriggerMethod>\n';
     out += '        <Track>\n';
@@ -1141,6 +1192,8 @@ const Core = (function () {
     CLICK_V2_ACTIVATION: CLICK_V2_ACTIVATION, CLICK_V2_UNLOCK_ACK: CLICK_V2_UNLOCK_ACK, CLICK_V2_POD_RESET: CLICK_V2_POD_RESET,
     KEYPAD_BUTTONS: KEYPAD_BUTTONS, SHIFT_UP_BITS: SHIFT_UP_BITS, SHIFT_DOWN_BITS: SHIFT_DOWN_BITS,
     parseKeypadFrame: parseKeypadFrame, createShiftDetector: createShiftDetector,
+    // heart rate (표준 GATT Heart Rate Service)
+    HR_MIN_BPM: HR_MIN_BPM, HR_MAX_BPM: HR_MAX_BPM, parseHeartRate: parseHeartRate, hrSummary: hrSummary,
     // gears
     GEAR_RATIOS: GEAR_RATIOS, GEAR_COUNT: GEAR_COUNT, gearRatio: gearRatio,
     SRAM_CASSETTE: SRAM_CASSETTE, SRAM_CHAINRINGS: SRAM_CHAINRINGS, SRAM_GEARS: SRAM_GEARS, ZWIFT_GEARS: ZWIFT_GEARS,
@@ -1316,13 +1369,20 @@ function initApp() {
     ASYNC: '00000002-19ca-4651-86e5-fa29dcdd09d1',
     SYNC_RX: '00000003-19ca-4651-86e5-fa29dcdd09d1',
     SYNC_TX: '00000004-19ca-4651-86e5-fa29dcdd09d1',
-    FC82_SERVICE: '0000fc82-0000-1000-8000-00805f9b34fb'
+    FC82_SERVICE: '0000fc82-0000-1000-8000-00805f9b34fb',
+    HR_SERVICE: '0000180d-0000-1000-8000-00805f9b34fb',
+    HR_MEASUREMENT: '00002a37-0000-1000-8000-00805f9b34fb',
+    HR_SERVICE_NAME: 'heart_rate',
+    HR_MEASUREMENT_NAME: 'heart_rate_measurement'
   };
   var bleSupported = (typeof navigator !== 'undefined') && !!navigator.bluetooth;
 
   var trainer = { device: null, syncRx: null, ready: false, connecting: false, hsTimer: null, hsTries: 0, data: null, lastDataAt: 0, lastSimGrade: null, lastSimWriteAt: 0, name: '' };
   var click = { device: null, asyncChar: null, syncRx: null, syncTx: null, timer: null, connecting: false, opened: false, echo: false, battery: null, lastAsyncAt: 0, lastKeepaliveAt: 0, resetAt: 0, frameCount: 0, name: '' };
   var shiftDetector = Core.createShiftDetector();
+  // 표준 BLE 심박계 (Heart Rate Service 0x180D / Heart Rate Measurement 0x2A37)
+  var HRM_STALE_MS = 5000;
+  var hrm = { device: null, char: null, connecting: false, hr: 0, contact: null, lastAt: 0, name: '', frames: 0 };
 
   function showBleNotice() { var el = $('bleNotice'); if (el) el.hidden = false; }
   function describeBleError(err) {
@@ -1707,6 +1767,71 @@ function initApp() {
     log('RX', '컨트롤러(미분류) | ' + hex, 'unk|' + hex);
   }
 
+  // ----- heart rate monitor (표준 GATT Heart Rate Service) -----
+  async function connectHr() {
+    if (!bleSupported) { showBleNotice(); log('WARN', '이 브라우저는 Web Bluetooth를 지원하지 않습니다. Bluefy(아이패드) 또는 크롬/엣지를 사용하세요.'); return; }
+    if (hrm.connecting) return;
+    if (hrm.device && hrm.device.gatt && hrm.device.gatt.connected) { disconnectHr(); return; }
+    hrm.connecting = true; updateConnUI();
+    try {
+      var device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID.HR_SERVICE_NAME] }] });
+      hrm.device = device; hrm.name = profileName(device) || '심박계';
+      log('INFO', '심박계 선택됨: ' + hrm.name + ' — 연결 중…');
+      device.addEventListener('gattserverdisconnected', onHrDisconnected);
+      await openHrDevice(device);
+    } catch (err) {
+      log('ERR', '심박계 연결 실패/취소: ' + describeBleError(err));
+      cleanupHrDevice();
+    } finally {
+      hrm.connecting = false; updateConnUI();
+    }
+  }
+  async function openHrDevice(device) {
+    var server = await device.gatt.connect();
+    var service = null;
+    try { service = await server.getPrimaryService(UUID.HR_SERVICE); }
+    catch (e1) { service = await server.getPrimaryService(UUID.HR_SERVICE_NAME); }
+    var ch = null;
+    try { ch = await service.getCharacteristic(UUID.HR_MEASUREMENT); }
+    catch (e2) { ch = await service.getCharacteristic(UUID.HR_MEASUREMENT_NAME); }
+    hrm.char = ch; hrm.hr = 0; hrm.contact = null; hrm.lastAt = 0; hrm.frames = 0;
+    ch.addEventListener('characteristicvaluechanged', onHrValue);
+    await ch.startNotifications();
+    log('INFO', '심박계 연결 완료 — Heart Rate Measurement(0x2A37) 알림 구독 시작 (' + hrm.name + ')');
+    updateConnUI();
+  }
+  function onHrValue(e) {
+    var dv = e.target.value;
+    var bytes = new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength);
+    var hex = Core.toHex(bytes);
+    var parsed = Core.parseHeartRate(bytes);
+    if (!parsed) {
+      log('WARN', '심박계 0x2A37 무시된 값 (0 또는 비정상) | ' + hex, 'hrbad|' + hex);
+      return;
+    }
+    hrm.frames++;
+    hrm.hr = parsed.hr; hrm.contact = parsed.contact; hrm.lastAt = Date.now();
+    log('RX', '심박계 ' + parsed.hr + ' bpm' + (parsed.contact === false ? ' · 센서 접촉 없음' : '') + ' | ' + hex, 'hr|' + parsed.hr);
+    updateConnUI();
+  }
+  function onHrDisconnected() {
+    log('WARN', '심박계 연결이 끊겼습니다');
+    cleanupHrDevice();
+  }
+  function cleanupHrDevice() {
+    hrm.device = null; hrm.char = null; hrm.hr = 0; hrm.contact = null; hrm.lastAt = 0; hrm.frames = 0; hrm.name = '';
+    updateConnUI();
+  }
+  function disconnectHr() {
+    var d = hrm.device;
+    cleanupHrDevice();
+    if (d) { try { d.gatt.disconnect(); } catch (e) { /* ignore */ } }
+    log('INFO', '심박계 연결 해제');
+  }
+  function hrFresh() {
+    return !!(hrm.device && hrm.device.gatt && hrm.device.gatt.connected && hrm.lastAt && (Date.now() - hrm.lastAt) < HRM_STALE_MS);
+  }
+
   // ---------- connection UI ----------
   function updateConnUI() {
     var tBtn = $('btnTrainer'), tName = $('trainerName'), tLabel = $('trainerBtnLabel');
@@ -1736,6 +1861,18 @@ function initApp() {
         if (click.echo) extra += ' · 핸드셰이크 OK';
         cName.textContent = click.name + extra;
       } else cName.textContent = '연결 안 됨';
+    }
+    var hBtn = $('btnHr'), hName = $('hrName'), hLabel = $('hrBtnLabel');
+    var hConn = !!(hrm.device && hrm.device.gatt && hrm.device.gatt.connected);
+    if (hBtn) {
+      hBtn.classList.toggle('on', hConn && hrm.lastAt > 0);
+      hBtn.classList.toggle('wait', !!hrm.connecting || (hConn && hrm.lastAt === 0));
+    }
+    if (hLabel) hLabel.textContent = hConn ? '심박계 끊기' : '심박계 연결';
+    if (hName) {
+      if (hrm.connecting) hName.textContent = '연결 중…';
+      else if (hConn) hName.textContent = hrm.name + (hrm.hr > 0 ? ' · ' + Math.round(hrm.hr) + ' bpm' : ' · 측정 대기');
+      else hName.textContent = '연결 안 됨';
     }
   }
 
@@ -2223,6 +2360,8 @@ function initApp() {
       state.cadence += (0 - state.cadence) * (1 - Math.exp(-dt / 1.0));
       state.hr = 0;
     }
+    // 실제 심박계가 연결되어 최근 값이 들어오면 시뮬레이션·트레이너 HR보다 우선 (끊기면 기존 동작으로 복귀)
+    if (hrFresh()) state.hr = hrm.hr;
 
     var physGrade = clamp(state.grade, settings.minGrade, settings.maxGrade);
     var mass = settings.riderKg + settings.bikeKg;
@@ -2251,7 +2390,9 @@ function initApp() {
       state.distance = total; state.finished = true;
       var lastS = state.samples.length ? state.samples[state.samples.length - 1] : null;
       if (!lastS || (state.elapsed - lastS.t) >= 0.2) pushSample(Core.courseAt(course, total));
-      log('INFO', '코스 완주! ' + (total / 1000).toFixed(2) + ' km · ' + Core.formatTime(state.elapsed) + ' · 평균 ' + Math.round(avgPower()) + ' W');
+      var hrs = Core.hrSummary(state.samples);
+      log('INFO', '코스 완주! ' + (total / 1000).toFixed(2) + ' km · ' + Core.formatTime(state.elapsed) + ' · 평균 ' + Math.round(avgPower()) + ' W' +
+        (hrs.count ? ' · 평균 심박 ' + hrs.avg + ' bpm · 최대 심박 ' + hrs.max + ' bpm' : ''));
       toast('🏁 코스 완주! 수고하셨습니다');
     }
   }
@@ -2260,6 +2401,7 @@ function initApp() {
     var c = state.course;
     setText($('mPower'), String(Math.round(state.power)));
     setText($('mCadence'), String(Math.round(state.cadence)));
+    if (hrFresh()) state.hr = hrm.hr;
     setText($('mHr'), state.hr > 0 ? String(Math.round(state.hr)) : '--');
     setText($('mSpeed'), (state.speed * 3.6).toFixed(1));
     var gTxt = Core.formatGrade(state.grade);
@@ -2425,6 +2567,7 @@ function initApp() {
 
     $('btnTrainer').addEventListener('click', function () { connectTrainer(false); });
     $('btnClick').addEventListener('click', function () { connectClick(false); });
+    $('btnHr').addEventListener('click', function () { connectHr(); });
     $('btnTrainerAll').addEventListener('click', function () { connectTrainer(true); });
     $('btnClickAll').addEventListener('click', function () { connectClick(true); });
     $('simToggle').addEventListener('change', function () { setSimMode(this.checked); });
@@ -2490,8 +2633,9 @@ function initApp() {
 
     // 스모크 테스트/디버깅용 훅
     window.GPXVirtualShift = {
-      core: Core, state: state, settings: settings, map: mapState,
+      core: Core, state: state, settings: settings, map: mapState, hrm: hrm,
       api: {
+        connectHr: connectHr, disconnectHr: disconnectHr, hrFresh: hrFresh,
         shiftGear: shiftGear, setGear: setGear, setSimMode: setSimMode, stepRide: stepRide, resetRide: resetRide,
         loadDemo: loadDemo, loadGPXFile: loadGPXFile, saveTCX: saveTCX, saveCSV: saveCSV, buildRideObject: buildRideObject,
         effectiveTrainerGrade: effectiveTrainerGrade, togglePause: togglePause, renderProfile: renderProfile,
