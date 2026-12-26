@@ -122,12 +122,15 @@
   /* 기어 번호는 1자리(9)든 2자리(10)든 2자리 폭 고정·우측 정렬 → 카드 폭과 "/ 24" 위치가 흔들리지 않는다. 조합 배지도 항상 같은 줄 오른쪽. */
   .gear-big { display: flex; align-items: baseline; gap: 8px; line-height: .88; padding: 2px 0 2px 2px; flex-wrap: nowrap; min-width: 0; }
   .gear-big b { flex: 0 0 auto; display: inline-block; width: 1.95ch; min-width: 1.95ch; text-align: right; font-size: clamp(80px, 12.5vw, 128px); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; text-shadow: 0 0 42px rgba(56, 189, 248, .35); }
-  .gear-big span { flex: 0 0 auto; font-size: 21px; color: #7d93a8; font-weight: 700; white-space: nowrap; }
+  .gear-big span { flex: 0 0 auto; font-size: 21px; color: #7d93a8; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .gear-big .gear-combo { margin-left: auto; align-self: center; flex: 0 0 auto; font-size: clamp(16px, 3.2vw, 21px); font-weight: 800; letter-spacing: .01em; color: #fbbf24; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .32); padding: 5px 11px; border-radius: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .gear-big .gear-combo[hidden] { display: none; }
   .gear-ramp { display: flex; gap: 4px; height: 42px; align-items: stretch; min-width: 0; }
   .ramp-bar { flex: 1 1 0; min-width: 0; border: 0; padding: 0; border-radius: 5px; background: var(--c); opacity: .22; transition: opacity .12s, transform .12s; }
   .ramp-bar.active { opacity: 1; transform: scaleY(1.16); box-shadow: 0 0 16px var(--c); }
+  /* 시퀀셜 16단: 9단(33×13) → 10단(46×17) 앞변속 경계에 작은 구분선 + 아우터 체인링(46T) 구간은 은은한 앰버 톤 */
+  .ramp-sep { flex: 0 0 2px; align-self: stretch; margin: 2px 1px; border-radius: 2px; background: linear-gradient(180deg, rgba(251, 191, 36, 0), rgba(251, 191, 36, .7) 50%, rgba(251, 191, 36, 0)); pointer-events: none; }
+  .ramp-bar.ring-outer { background-image: linear-gradient(180deg, rgba(251, 191, 36, .42), rgba(251, 191, 36, 0) 52%); }
   .shift-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 2px; }
   .shift-btn { min-width: 0; height: clamp(74px, 12vh, 108px); border-radius: 20px; border: 1px solid #2a3d52; font-size: 56px; font-weight: 700; line-height: 1; display: grid; place-items: center; transition: transform .08s, filter .15s; }
   .shift-btn.minus { background: linear-gradient(180deg, #193249, #122233); color: #7dd3fc; }
@@ -339,7 +342,7 @@
         <span class="label">가상 기어 · <span id="gearPresetTag">SRAM 46-33 / 10-33</span></span>
         <span class="ratio-chip">기어비 <span id="gearRatio">2.42</span></span>
       </div>
-      <div class="gear-big"><b id="gearNum">13</b><span>/ 24</span><span class="gear-combo" id="gearCombo">46×19</span></div>
+      <div class="gear-big"><b id="gearNum">13</b><span id="gearTotal">/ 24</span><span class="gear-combo" id="gearCombo">46×19</span></div>
       <div class="gear-ramp" id="gearRamp" aria-label="기어 선택 (1~24)"></div>
       <div class="shift-row">
         <button id="btnDown" class="shift-btn minus" type="button" aria-label="기어 내리기 (가볍게)">−</button>
@@ -378,6 +381,7 @@
       <select id="gearPreset">
         <option value="sram">SRAM 46-33 / 10-33 (기본)</option>
         <option value="zwift">Zwift 기본 24단</option>
+        <option value="sramseq">SRAM 46-33 / 10-33 시퀀셜 (16단)</option>
       </select>
     </div>
     <div class="field">
@@ -433,7 +437,8 @@
       <ul>
         <li>코스 카드의 <b>지도</b>는 Leaflet + Esri World Dark Gray(다크) / OpenStreetMap(밝게) 타일로 GPX 경로와 현재 위치를 보여 줍니다. <b>전체 코스 보기</b>·<b>내 위치 따라가기</b> 버튼과 <b>타일: 다크/밝게</b> 전환을 사용할 수 있습니다.</li>
         <li>오프라인처럼 지도 타일·라이브러리를 불러오지 못하면 같은 자리에 <b>인라인 SVG 경로 폴백</b>이 자동으로 표시됩니다.</li>
-        <li>기본 기어 세팅은 <b>SRAM 46-33 / 10-33</b>(체인링 33·46T × 카세트 10-11-12-13-14-15-17-19-21-24-28-33T, 24조합을 기어비 오름차순 1~24단)이며, 설정에서 <b>Zwift 기본 24단</b>으로 바꿀 수 있습니다.</li>
+        <li>기본 기어 세팅은 <b>SRAM 46-33 / 10-33</b>(체인링 33·46T × 카세트 10-11-12-13-14-15-17-19-21-24-28-33T, 24조합을 기어비 오름차순 1~24단)이며, 설정에서 <b>SRAM 46-33 / 10-33 시퀀셜 (16단)</b> 또는 <b>Zwift 기본 24단</b>으로 바꿀 수 있습니다.</li>
+        <li><b>SRAM 시퀀셜 (16단)</b>은 실차처럼 크로스체인 조합을 뺀 16단입니다. 1~9단은 33T(33×33 → 33×13), 9단 → 10단에서 앞변속이 한 번(33T → 46T) 일어나고 10~16단은 46T(46×17 → 46×10)입니다. 기어 램프 바의 9·10단 사이 구분선이 앞변속 위치이고, 프리셋을 바꾸면 현재 기어와 기어비가 가장 가까운 단수로 자동 이동합니다.</li>
       </ul>
       <h3>4. 안전장치</h3>
       <ul>
@@ -781,10 +786,22 @@ const Core = (function () {
     });
   }
   var SRAM_GEARS = buildSramGears();
+  // 시퀀셜(실차) 16단 — 크로스체인 조합을 빼고 실차처럼 앞 체인링 변속이 한 번(9단 33×13 → 10단 46×17)만 일어나는 순서
+  var SRAM_SEQ_PAIRS = Object.freeze([
+    [33, 33], [33, 28], [33, 24], [33, 21], [33, 19], [33, 17], [33, 15], [33, 14], [33, 13],
+    [46, 17], [46, 15], [46, 14], [46, 13], [46, 12], [46, 11], [46, 10]
+  ]);
+  function buildSramSequentialGears() {
+    return SRAM_SEQ_PAIRS.map(function (p, i) {
+      return { gear: i + 1, front: p[0], rear: p[1], ratio: p[0] / p[1], combo: p[0] + '×' + p[1] };
+    });
+  }
+  var SRAM_SEQ_GEARS = buildSramSequentialGears();
   var ZWIFT_GEARS = GEAR_RATIOS.map(function (r, i) { return { gear: i + 1, front: null, rear: null, ratio: r, combo: '' }; });
   var GEAR_PRESETS = {
-    sram: { id: 'sram', label: 'SRAM 46-33 / 10-33', short: 'SRAM 12단', gears: SRAM_GEARS, cassette: SRAM_CASSETTE, chainrings: SRAM_CHAINRINGS },
-    zwift: { id: 'zwift', label: 'Zwift 기본 24단', short: 'Zwift 24단', gears: ZWIFT_GEARS }
+    sram: { id: 'sram', label: 'SRAM 46-33 / 10-33', tag: 'SRAM 46-33 / 10-33', short: 'SRAM 12단', gears: SRAM_GEARS, cassette: SRAM_CASSETTE, chainrings: SRAM_CHAINRINGS },
+    zwift: { id: 'zwift', label: 'Zwift 기본 24단', tag: 'Zwift 기본 24단', short: 'Zwift 24단', gears: ZWIFT_GEARS },
+    sramseq: { id: 'sramseq', label: 'SRAM 46-33 / 10-33 시퀀셜 (16단)', tag: 'SRAM 46-33 / 10-33 시퀀셜', short: '시퀀셜 16단', gears: SRAM_SEQ_GEARS, cassette: SRAM_CASSETTE, chainrings: SRAM_CHAINRINGS, frontShiftBefore: 10 }
   };
   var DEFAULT_GEAR_PRESET = 'sram';
   function normalizePresetId(id) { return (typeof id === 'string' && GEAR_PRESETS[id]) ? id : DEFAULT_GEAR_PRESET; }
@@ -795,12 +812,32 @@ const Core = (function () {
   }
   function gearPreset(presetId) { return GEAR_PRESETS[normalizePresetId(presetId)]; }
   function gearPresetLabel(presetId) { return gearPreset(presetId).label; }
+  function gearPresetTag(presetId) { var p = gearPreset(presetId); return p.tag || p.label; }
+  function gearCount(presetId) { return gearPreset(presetId).gears.length; }
   function gearInfo(gear, presetId) {
     var set = gearPreset(presetId).gears;
     var g = Math.min(set.length, Math.max(1, Math.round(Number(gear) || 1)));
     return set[g - 1];
   }
   function gearRatio(gear, presetId) { return gearInfo(gear, presetId).ratio; }
+  // 주어진 기어비에 가장 가까운 단수 (비율의 로그거리 최소 → 기어비 '비율' 관점에서 가까운 단수)
+  function nearestGearForRatio(ratio, presetId) {
+    var set = gearPreset(presetId).gears;
+    var r = Number(ratio);
+    if (!(r > 0) || !isFinite(r)) return 1;
+    var best = 1, bestD = Infinity;
+    for (var i = 0; i < set.length; i++) {
+      var d = Math.abs(Math.log(set[i].ratio / r));
+      if (d < bestD - 1e-12) { bestD = d; best = i + 1; }
+    }
+    return best;
+  }
+  // 프리셋 전환: 현재 기어비와 가장 가까운 새 프리셋의 단수로 매핑 (항상 새 프리셋 범위 안 → 최대 단수는 자연히 clamp)
+  function mapGearToPreset(gear, fromPresetId, toPresetId) {
+    var from = gearPreset(fromPresetId).gears;
+    var g = Math.min(from.length, Math.max(1, Math.round(Number(gear) || 1)));
+    return nearestGearForRatio(from[g - 1].ratio, toPresetId);
+  }
 
   // ---------- 거리/GPX/코스 ----------
   function haversine(lat1, lon1, lat2, lon2) {
@@ -1624,9 +1661,11 @@ const Core = (function () {
     // gears
     GEAR_RATIOS: GEAR_RATIOS, GEAR_COUNT: GEAR_COUNT, gearRatio: gearRatio,
     SRAM_CASSETTE: SRAM_CASSETTE, SRAM_CHAINRINGS: SRAM_CHAINRINGS, SRAM_GEARS: SRAM_GEARS, ZWIFT_GEARS: ZWIFT_GEARS,
+    SRAM_SEQ_PAIRS: SRAM_SEQ_PAIRS, SRAM_SEQ_GEARS: SRAM_SEQ_GEARS, buildSramSequentialGears: buildSramSequentialGears,
     GEAR_PRESETS: GEAR_PRESETS, DEFAULT_GEAR_PRESET: DEFAULT_GEAR_PRESET,
     buildSramGears: buildSramGears, normalizePresetId: normalizePresetId, resolveGearPreset: resolveGearPreset,
-    gearPreset: gearPreset, gearPresetLabel: gearPresetLabel, gearInfo: gearInfo,
+    gearPreset: gearPreset, gearPresetLabel: gearPresetLabel, gearPresetTag: gearPresetTag, gearCount: gearCount,
+    gearInfo: gearInfo, nearestGearForRatio: nearestGearForRatio, mapGearToPreset: mapGearToPreset,
     // geo / course
     haversine: haversine, parseGPX: parseGPX, buildCourse: buildCourse, courseAt: courseAt, gradeOver: gradeOver,
     DEMO_ROUTE: DEMO_ROUTE, buildDemoRoute: buildDemoRoute, buildDemoGPX: buildDemoGPX,
@@ -1695,7 +1734,7 @@ function initApp() {
       if (isFinite(saved.maxGrade)) settings.maxGrade = clamp(Number(saved.maxGrade), 0, 25);
       if (settings.minGrade >= settings.maxGrade) { settings.minGrade = -10; settings.maxGrade = 15; }
       settings.gearPreset = Core.resolveGearPreset(saved);
-      if (isFinite(saved.gear)) state.gear = clamp(Math.round(Number(saved.gear)), 1, Core.GEAR_COUNT);
+      if (isFinite(saved.gear)) state.gear = clamp(Math.round(Number(saved.gear)), 1, Core.gearCount(settings.gearPreset));
       if (typeof saved.simMode === 'boolean') state.simMode = saved.simMode;
       if (fromLegacy) saveSettings(); // v1 → v2 키로 이전 저장 (프리셋은 SRAM 기본값)
     } catch (e) { /* 저장소가 막혀 있으면 기본값 */ }
@@ -2311,31 +2350,47 @@ function initApp() {
   }
 
   // ---------- gear ----------
-  function ratioColor(g) {
-    var t = (g - 1) / (Core.GEAR_COUNT - 1);
+  function ratioColor(g, count) {
+    var n = count || Core.gearCount(settings.gearPreset);
+    var t = n > 1 ? (g - 1) / (n - 1) : 0;
     var hue = Math.round(200 - 200 * t);
     return 'hsl(' + hue + ' 88% 56%)';
   }
   function buildRamp() {
     var ramp = $('gearRamp');
     if (!ramp) return;
+    var preset = Core.gearPreset(settings.gearPreset);
+    var gears = preset.gears;
+    var n = gears.length;
     ramp.innerHTML = '';
-    for (var g = 1; g <= Core.GEAR_COUNT; g++) {
+    ramp.setAttribute('aria-label', '기어 선택 (1~' + n + ')');
+    for (var g = 1; g <= n; g++) {
+      // 시퀀셜 16단: 9단 ↔ 10단 사이 앞변속 경계 구분선
+      if (preset.frontShiftBefore && g === preset.frontShiftBefore) {
+        var sep = document.createElement('span');
+        sep.className = 'ramp-sep'; sep.setAttribute('aria-hidden', 'true');
+        ramp.appendChild(sep);
+      }
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'ramp-bar';
+      var info = gears[g - 1];
+      if (preset.frontShiftBefore && g >= preset.frontShiftBefore) b.classList.add('ring-outer');
       b.setAttribute('data-gear', String(g));
-      b.style.setProperty('--c', ratioColor(g));
-      b.setAttribute('aria-label', '기어 ' + g);
+      b.style.setProperty('--c', ratioColor(g, n));
+      b.setAttribute('aria-label', '기어 ' + g + (info.combo ? ' ' + info.combo : ''));
+      b.title = g + '단' + (info.combo ? ' · ' + info.combo : '') + ' (' + info.ratio.toFixed(2) + ')';
       b.addEventListener('click', function () { setGear(Number(this.getAttribute('data-gear')), 'tap'); });
       ramp.appendChild(b);
     }
   }
   function renderGear() {
     var pid = settings.gearPreset;
+    var preset = Core.gearPreset(pid);
     var info = Core.gearInfo(state.gear, pid);
     setText($('gearNum'), String(state.gear));
+    setText($('gearTotal'), '/ ' + preset.gears.length);
     setText($('gearRatio'), info.ratio.toFixed(2));
-    setText($('gearPresetTag'), Core.gearPreset(pid).label);
+    setText($('gearPresetTag'), preset.tag || preset.label);
     var comboEl = $('gearCombo');
     if (comboEl) {
       if (info.combo) comboEl.textContent = info.combo;
@@ -2343,13 +2398,14 @@ function initApp() {
     }
     var ramp = $('gearRamp');
     if (!ramp) return;
-    var bars = ramp.children;
+    var bars = ramp.querySelectorAll('.ramp-bar');
     for (var i = 0; i < bars.length; i++) bars[i].classList.toggle('active', i === state.gear - 1);
   }
   function setGear(g, source) {
-    var next = clamp(Math.round(g), 1, Core.GEAR_COUNT);
+    var maxGear = Core.gearCount(settings.gearPreset);
+    var next = clamp(Math.round(g), 1, maxGear);
     if (next === state.gear) {
-      if (source !== 'init') toast(next === 1 ? '가장 가벼운 기어입니다' : next === Core.GEAR_COUNT ? '가장 무거운 기어입니다' : '기어 ' + next);
+      if (source !== 'init') toast(next === 1 ? '가장 가벼운 기어입니다' : next === maxGear ? '가장 무거운 기어입니다' : '기어 ' + next);
       return;
     }
     var prev = state.gear;
@@ -2362,17 +2418,23 @@ function initApp() {
   }
   function shiftGear(delta, source) { setGear(state.gear + delta, source); }
   function applyGearPreset(id, notify) {
+    var prevPid = settings.gearPreset;
+    var prevGear = state.gear;
+    var prevInfo = Core.gearInfo(prevGear, prevPid);
     var pid = Core.normalizePresetId(id);
+    var preset = Core.gearPreset(pid);
     settings.gearPreset = pid;
     var sel = $('gearPreset'); if (sel) sel.value = pid;
-    setText($('gearPresetNote'), Core.gearPreset(pid).short);
-    state.gear = clamp(state.gear, 1, Core.GEAR_COUNT);
+    setText($('gearPresetNote'), preset.short);
+    // 새 프리셋 단수 범위로 clamp + 기어비가 가장 비슷한 단수로 매핑 (24단 ↔ 16단)
+    state.gear = clamp(Core.mapGearToPreset(prevGear, prevPid, pid), 1, Core.gearCount(pid));
+    buildRamp();
     saveSettings();
     renderGear();
     if (!state.simMode) sendGearToTrainer();
     var info = Core.gearInfo(state.gear, pid);
-    log('INFO', '기어 세팅 변경: ' + Core.gearPreset(pid).label + ' · ' + state.gear + '단 ' + (info.combo ? info.combo + ' ' : '') + '(기어비 ' + info.ratio.toFixed(2) + ')');
-    if (notify) toast('기어 세팅: ' + Core.gearPreset(pid).label);
+    log('INFO', '기어 세팅 변경: ' + preset.label + ' · ' + state.gear + '단 ' + (info.combo ? info.combo + ' ' : '') + '(기어비 ' + info.ratio.toFixed(2) + ')' + (state.gear !== prevGear || pid !== prevPid ? ' · 이전 ' + prevGear + '단 ' + prevInfo.ratio.toFixed(2) + ' → 가장 가까운 기어비 단수' : ''));
+    if (notify) toast('기어 세팅: ' + preset.label);
     updateReadouts();
   }
 

@@ -32,8 +32,9 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 - **기어 세팅 프리셋 (설정에서 전환, localStorage `gpxVirtualShift.v2`에 저장)**
   - **`SRAM 46-33 / 10-33` (기본값)**: SRAM AXS 12단 카세트 XG-1270 10-33T `10-11-12-13-14-15-17-19-21-24-28-33` × 체인링 33T(이너)/46T(아우터) = 24개 조합을 기어비(`front / rear`) 오름차순으로 1~24단에 매핑. `1단 33×33 = 1.00` ~ `24단 46×10 = 4.60` (예: `15단 46×17 = 2.71`). 현재 기어 카드에 **앞×뒤 조합(`46×19`)과 기어비(`2.42`)**를 함께 표시
   - **`Zwift 기본 24단`**: 기존 Zwift 가상 기어비 0.75 ~ 5.49
+  - **`SRAM 46-33 / 10-33 시퀀셜 (16단)`**: 실차처럼 크로스체인 조합을 뺀 16단. `1~9단 33T(33×33 → 33×13)` → 9단→10단에서 앞변속 1회(`33T → 46T`, +6.7%) → `10~16단 46T(46×17 → 46×10)`. `9단 33×13 = 2.54`, `10단 46×17 = 2.71`. 기어 카드의 `/ 24` 표기와 기어 램프 바(24칸/16칸, 9단|10단 사이 앞변속 구분선+아우터 46T 구간 앰버 톤)가 프리셋에 따라 동적으로 바뀝니다. 프리셋을 전환하면 현재 기어비와 가장 가까운(비율의 로그거리 최소) 새 프리셋 단수로 자동 매핑되며 새 최대 단수로 clamp됩니다(예: 24단 15단 46×17 → 16단 10단 46×17, 24단 24단 46×10 → 16단 16단)
   - 구버전(`gpxVirtualShift.v1`) 저장값은 v2 키로 이전되며, 프리셋이 없던 기존 사용자도 새 기본값 SRAM으로 자연스럽게 전환됩니다
-- 가상 기어 1~24단 + 기어 램프(탭으로 바로 선택) + 큰 `−`/`+` 버튼 + 키보드 ←→ / ↑↓ / + − (Space: 일시정지)
+- 가상 기어 24단(또는 시퀀셜 16단) + 기어 램프(탭으로 바로 선택) + 큰 `−`/`+` 버튼 + 키보드 ←→ / ↑↓ / + − (Space: 일시정지)
 - 레이아웃: 기어 큰 숫자는 2자리 폭 고정(`width: 1.95ch`, `tabular-nums`, 우측 정렬)이라 `9`→`10` 전환에도 기어 카드 폭·`/ 24` 위치·조합 배지(`33×17`/`46×21`) 위치가 1px도 흔들리지 않음. 메인 그리드 컬럼은 `minmax(0, …)`, 카드·그리드 아이템은 `min-width: 0`으로 768·820·1024 폭에서 가로 오버플로우 없음. 고도 프로파일 x축 마지막 눈금이 끝 거리 라벨(`9.91 km`)과 겹치면 그 눈금 숫자를 생략
 - 라이더 69 kg / 자전거 8 kg, 트레이너 난이도 25~100%(기본 100%), 경사 클램프 최소 −10% / 최대 +15% (localStorage 저장)
 - **`라이딩 저장 (.fit)` (기본 버튼)** — Garmin FIT SDK 2.x 규격의 **FIT Activity 파일을 브라우저에서 직접 생성**합니다(외부 CDN·WASM 의존성 0). 14바이트 헤더(protocol `0x20`, profile `2132` = 21.32, `data_size`, `".FIT"`, 헤더 CRC-16) + `file_id`(0) → `event`(21, timer start) → 1 Hz `record`(20) → `event`(21, timer stop_all) → `lap`(19) → `session`(18) → `activity`(34) + 파일 끝 CRC-16. 파일명 `gpx-vshift-YYYYMMDD-HHMM.fit`, 샘플 수·바이트 크기·CRC16은 BLE 디버그 로그에 남습니다. 가민 커넥트·스트라바·Intervals.icu 업로드용이며, `file_id` 는 Garmin FIT Cookbook과 같이 정직하게 `manufacturer=255`(development) · `product=1` · `serial_number=0x47505853`으로 기록합니다(Garmin 제품 사칭 없음)
@@ -64,7 +65,7 @@ python3 tests/test_all.py
 ```
 
 - esprima 4.0.1 로 `<script>` 구문 검사
-- QuickJS 로 Core(순수 함수) 실행 후 167개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, **FIT Activity 바이너리 — 헤더·헤더/파일 CRC-16·정의/데이터 메시지·scale/offset/semicircles/epoch 역변환·무효 센티널·normalized_power**, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
+- QuickJS 로 Core(순수 함수) 실행 후 197개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, **FIT Activity 바이너리 — 헤더·헤더/파일 CRC-16·정의/데이터 메시지·scale/offset/semicircles/epoch 역변환·무효 센티널·normalized_power**, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, **시퀀셜 16단 테이블·앞변속 1회(9단 33×13 → 10단 46×17)·크로스체인 제외·최대단 clamp·기어비 최근접 매핑**, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
 - `tests/test_all.py` 에 자체 엄격 FIT 디코더를 포함해 바이트 단위로 검증하며, Garmin 공식 `garmin-fit-sdk` · `fitparse` 가 설치되어 있으면 같은 파일을 두 디코더로도 교차 파싱합니다(2026-12-26: garmin-fit-sdk 21.223.0 `check_integrity()` 통과·decode 오류 0건, fitparse 1.2.0 파싱 성공). 결과 파일: `tests/sample_output.tcx`, `tests/sample_output.csv`, `tests/sample_output.fit`
 
 ## 알려진 한계 (v2)
