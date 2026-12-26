@@ -58,7 +58,7 @@
   .notice b { color: #fff7d6; }
 
   /* ---------- cards ---------- */
-  .card { background: linear-gradient(180deg, rgba(20, 30, 43, .92), rgba(13, 19, 27, .94)); border: 1px solid #1c2a39; border-radius: 20px; padding: 14px 16px; box-shadow: 0 14px 34px rgba(0, 0, 0, .28); }
+  .card { background: linear-gradient(180deg, rgba(20, 30, 43, .92), rgba(13, 19, 27, .94)); border: 1px solid #1c2a39; border-radius: 20px; padding: 14px 16px; box-shadow: 0 14px 34px rgba(0, 0, 0, .28); min-width: 0; }
   .label { font-size: 11.5px; letter-spacing: .1em; color: #7d93a8; font-weight: 600; }
 
   /* ---------- course card ---------- */
@@ -72,6 +72,10 @@
   .btn.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: transparent; color: #fff; }
   .btn.ghost { background: transparent; }
   .btn.small { height: 32px; font-size: 12px; padding: 0 10px; border-radius: 9px; }
+  /* GPX 불러오기: 실제 file input을 버튼 위에 겹쳐 둔다 (WKWebView/Bluefy에서 label for=hidden input 차단 회피, accept 제거) */
+  .file-pick { position: relative; display: inline-flex; align-items: stretch; flex: none; }
+  .file-pick > .btn { pointer-events: none; }
+  .file-pick-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 0; z-index: 3; }
   .course-visuals { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin: 6px 0 2px; }
   .profile-wrap { position: relative; height: clamp(176px, 25vh, 244px); margin: 0; border-radius: 14px; background: rgba(5, 10, 16, .55); border: 1px solid #16222f; overflow: hidden; }
   .profile-wrap svg { width: 100%; height: 100%; display: block; }
@@ -99,38 +103,41 @@
   .rider-marker .dot { position: absolute; left: 5px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: #38bdf8; border: 2.5px solid #fff; box-shadow: 0 0 12px rgba(56, 189, 248, .9); }
   @keyframes riderPulse { 0% { transform: scale(.7); opacity: .85; } 100% { transform: scale(2.3); opacity: 0; } }
   .stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
-  .stat { background: rgba(8, 13, 19, .6); border: 1px solid #182533; border-radius: 13px; padding: 8px 11px; min-width: 0; }
+  .stat { background: rgba(8, 13, 19, .6); border: 1px solid #182533; border-radius: 13px; padding: 8px 11px; min-width: 0; overflow: hidden; }
   .stat .k { font-size: 11px; color: #7d93a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stat .v { font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; }
+  .stat .v { font-size: clamp(16px, 1.85vw, 19px); font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stat .v .sub { font-size: 12.5px; color: #7d93a8; font-weight: 600; }
   .up { color: #fb923c; }
   .down { color: #38bdf8; }
   .flat { color: #e8f0f8; }
 
   /* ---------- HUD ---------- */
-  .hud { display: grid; grid-template-columns: minmax(270px, 340px) minmax(0, 1fr); gap: 13px; align-items: stretch; }
-  .gear-card { display: flex; flex-direction: column; gap: 9px; }
-  .gear-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .ratio-chip { font-size: 13px; font-weight: 700; color: #7dd3fc; background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .3); padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .gear-head { flex-wrap: wrap; }
-  .gear-big { display: flex; align-items: baseline; gap: 8px; line-height: .88; padding: 2px 0 2px 2px; flex-wrap: wrap; }
-  .gear-big b { font-size: clamp(80px, 12.5vw, 128px); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; text-shadow: 0 0 42px rgba(56, 189, 248, .35); }
-  .gear-big span { font-size: 21px; color: #7d93a8; font-weight: 700; }
-  .gear-big .gear-combo { margin-left: auto; align-self: center; font-size: clamp(16px, 3.2vw, 21px); font-weight: 800; letter-spacing: .01em; color: #fbbf24; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .32); padding: 5px 11px; border-radius: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hud { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 13px; align-items: stretch; }
+  .hud > * { min-width: 0; }
+  .gear-card { display: flex; flex-direction: column; gap: 9px; min-width: 0; overflow-x: clip; }
+  .metrics-card { min-width: 0; overflow-x: clip; }
+  .gear-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .gear-head .label { min-width: 0; }
+  .ratio-chip { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: #7dd3fc; background: rgba(56, 189, 248, .12); border: 1px solid rgba(56, 189, 248, .3); padding: 3px 10px; border-radius: 999px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  /* 기어 번호는 1자리(9)든 2자리(10)든 2자리 폭 고정·우측 정렬 → 카드 폭과 "/ 24" 위치가 흔들리지 않는다. 조합 배지도 항상 같은 줄 오른쪽. */
+  .gear-big { display: flex; align-items: baseline; gap: 8px; line-height: .88; padding: 2px 0 2px 2px; flex-wrap: nowrap; min-width: 0; }
+  .gear-big b { flex: 0 0 auto; display: inline-block; width: 1.95ch; min-width: 1.95ch; text-align: right; font-size: clamp(80px, 12.5vw, 128px); font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; text-shadow: 0 0 42px rgba(56, 189, 248, .35); }
+  .gear-big span { flex: 0 0 auto; font-size: 21px; color: #7d93a8; font-weight: 700; white-space: nowrap; }
+  .gear-big .gear-combo { margin-left: auto; align-self: center; flex: 0 0 auto; font-size: clamp(16px, 3.2vw, 21px); font-weight: 800; letter-spacing: .01em; color: #fbbf24; background: rgba(251, 191, 36, .1); border: 1px solid rgba(251, 191, 36, .32); padding: 5px 11px; border-radius: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .gear-big .gear-combo[hidden] { display: none; }
-  .gear-ramp { display: flex; gap: 4px; height: 42px; align-items: stretch; }
+  .gear-ramp { display: flex; gap: 4px; height: 42px; align-items: stretch; min-width: 0; }
   .ramp-bar { flex: 1 1 0; min-width: 0; border: 0; padding: 0; border-radius: 5px; background: var(--c); opacity: .22; transition: opacity .12s, transform .12s; }
   .ramp-bar.active { opacity: 1; transform: scaleY(1.16); box-shadow: 0 0 16px var(--c); }
-  .shift-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px; }
-  .shift-btn { height: clamp(74px, 12vh, 108px); border-radius: 20px; border: 1px solid #2a3d52; font-size: 56px; font-weight: 700; line-height: 1; display: grid; place-items: center; transition: transform .08s, filter .15s; }
+  .shift-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; margin-top: 2px; }
+  .shift-btn { min-width: 0; height: clamp(74px, 12vh, 108px); border-radius: 20px; border: 1px solid #2a3d52; font-size: 56px; font-weight: 700; line-height: 1; display: grid; place-items: center; transition: transform .08s, filter .15s; }
   .shift-btn.minus { background: linear-gradient(180deg, #193249, #122233); color: #7dd3fc; }
   .shift-btn.plus { background: linear-gradient(180deg, #3b2a12, #26190a); color: #fbbf24; border-color: #5a3f17; }
   .shift-btn:active { transform: scale(.96); }
   .shift-hint { display: flex; justify-content: space-between; font-size: 12px; color: #7d93a8; padding: 0 4px; }
 
-  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 10px; height: 100%; }
+  .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 10px; height: 100%; min-width: 0; }
   .metric { position: relative; background: rgba(8, 13, 19, .58); border: 1px solid #182533; border-radius: 17px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; min-height: 104px; overflow: hidden; min-width: 0; }
-  .metric .v { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; }
+  .metric .v { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; min-width: 0; flex-wrap: nowrap; }
   .metric .v b { font-size: clamp(32px, 4.4vw, 50px); font-weight: 760; line-height: 1; letter-spacing: -0.02em; }
   .metric .v small { font-size: 13px; color: #7d93a8; font-weight: 600; }
   .metric.power { background: linear-gradient(155deg, rgba(60, 40, 8, .78), rgba(16, 22, 30, .78)); border-color: rgba(251, 191, 36, .32); }
@@ -144,8 +151,10 @@
   .metric.grade .v b.flat { color: #e8f0f8; }
 
   /* ---------- settings ---------- */
-  .settings-card { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 11px 14px; align-items: end; }
+  .settings-card { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 11px 14px; align-items: end; min-width: 0; }
   .field { display: flex; flex-direction: column; gap: 5px; grid-column: span 2; min-width: 0; }
+  .field .input-wrap { min-width: 0; }
+  .field .input-wrap input, .field select { min-width: 0; }
   .field.wide { grid-column: span 4; }
   .field label { font-size: 11.5px; color: #7d93a8; font-weight: 600; letter-spacing: .04em; display: flex; justify-content: space-between; gap: 6px; }
   .field label b { color: #e8f0f8; }
@@ -192,18 +201,18 @@
 
   @media (max-width: 900px) {
     .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .hud { grid-template-columns: 1fr; }
+    .hud { grid-template-columns: minmax(0, 1fr); }
     .field { grid-column: span 6; }
     .field.wide { grid-column: span 12; }
     .gear-big b { font-size: clamp(76px, 18vw, 120px); }
-    .course-visuals { grid-template-columns: 1fr; }
+    .course-visuals { grid-template-columns: minmax(0, 1fr); }
     .profile-wrap, .map-wrap { height: clamp(150px, 22vh, 210px); }
   }
   @media (max-width: 520px) {
     .app { padding: 10px 10px 28px; }
     .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; }
     .brand p { display: none; }
-    .stat .v { font-size: 16px; }
+    .stat .v { font-size: 15px; }
     .profile-wrap, .map-wrap { height: 156px; }
     .gear-big .gear-combo { font-size: 15px; padding: 4px 8px; }
   }
@@ -261,8 +270,10 @@
         <div class="course-meta" id="courseMeta">불러오는 중…</div>
       </div>
       <div class="course-tools">
-        <label class="btn primary" for="fileGpx">📁 GPX 불러오기</label>
-        <input id="fileGpx" type="file" accept=".gpx,application/gpx+xml" hidden>
+        <div class="file-pick">
+          <span class="btn primary" aria-hidden="true">📁 GPX 불러오기</span>
+          <input id="fileGpx" class="file-pick-input" type="file" aria-label="GPX 파일 불러오기">
+        </div>
         <button id="btnDemo" class="btn" type="button">데모 코스</button>
         <button id="btnPause" class="btn" type="button">일시정지</button>
         <button id="btnReset" class="btn ghost" type="button">처음부터</button>
@@ -2208,16 +2219,18 @@ function initApp() {
     }
   }
   function loadGPXFile(fileLabel, text) {
+    var label = fileLabel || 'GPX';
     try {
       var parsed = Core.parseGPX(text);
       var nm = (parsed.name || fileLabel || 'GPX 코스').slice(0, 80);
       var course = Core.buildCourse(parsed.points, { name: nm });
       state.demo = false; state.courseSource = 'file';
       setCourse(course);
+      log('INFO', 'GPX 파일 파싱 성공: "' + label + '" · 트랙포인트 ' + parsed.points.length + '개 → ' + course.n + '점 · ' + (course.totalDistance / 1000).toFixed(2) + ' km');
       toast('GPX 코스 로드 완료 · ' + (course.totalDistance / 1000).toFixed(2) + ' km');
     } catch (err) {
       var msg = (err && err.message) ? err.message : String(err);
-      log('ERR', 'GPX 파싱 실패: ' + msg);
+      log('ERR', 'GPX 파싱 실패: "' + label + '" — ' + msg + ' (내용 ' + (typeof text === 'string' ? text.length : 0) + '자)');
       toast('GPX를 읽지 못했습니다: ' + msg);
     }
   }
@@ -2258,18 +2271,23 @@ function initApp() {
     var stepKm = totalKm <= 2 ? 0.25 : totalKm <= 5 ? 0.5 : totalKm <= 12 ? 1 : totalKm <= 26 ? 2 : 5;
     var labels = '';
     var count = Math.floor(totalKm / stepKm + 1e-6);
+    var xe = xOf(course.totalDistance);
+    var endText = totalKm.toFixed(2) + ' km';
+    var endTextW = endText.length * 6.1;          // font-size 11 · 600 기준 보수적 텍스트 폭 추정
+    var endLeft = xe - endTextW - 4;               // 끝 라벨("9.91 km")의 왼쪽 경계 + 4px 여유
     for (var k = 0; k <= count; k++) {
       var km = k * stepKm;
-      var nearEnd = (totalKm - km) < stepKm * 0.25;
+      var nearEnd = (totalKm - km) < stepKm * 0.7;
       var x = xOf(km * 1000);
       labels += '<line x1="' + x.toFixed(1) + '" y1="' + padT + '" x2="' + x.toFixed(1) + '" y2="' + (H - padB) + '" stroke="rgba(255,255,255,.07)" stroke-width="1"/>';
       if (!nearEnd && (x < W - 34 || k === 0)) {
         var txt = (stepKm < 1 ? km.toFixed(1) : String(km)) + (k === 0 ? ' km' : '');
+        var half = txt.length * 3.2 + 2;            // 가운데 정렬 텍스트의 오른쪽 반폭
+        if (k > 0 && x + half > endLeft) continue;  // 끝 라벨과 픽셀 거리가 너무 가까우면 이 눈금 숫자는 생략
         labels += '<text x="' + x.toFixed(1) + '" y="' + (H - 5) + '" fill="#6f8497" font-size="11" text-anchor="' + (k === 0 ? 'start' : 'middle') + '">' + txt + '</text>';
       }
     }
-    var xe = xOf(course.totalDistance);
-    labels += '<text x="' + xe.toFixed(1) + '" y="' + (H - 5) + '" fill="#9fb3c6" font-size="11" font-weight="600" text-anchor="end">' + totalKm.toFixed(2) + ' km</text>';
+    labels += '<text x="' + xe.toFixed(1) + '" y="' + (H - 5) + '" fill="#9fb3c6" font-size="11" font-weight="600" text-anchor="end">' + endText + '</text>';
     $('profLabels').innerHTML = labels;
     profGeom = { W: W, H: H, padL: padL, padR: padR, padT: padT, padB: padB, xOf: xOf, yOf: yOf };
   }
@@ -2589,13 +2607,32 @@ function initApp() {
     $('btnCopyLog').addEventListener('click', copyLog);
     $('btnClearLog').addEventListener('click', function () { logState.lines = []; logState.lastKey = ''; renderLog(); });
     $('fileGpx').addEventListener('change', function (e) {
-      var file = e.target.files && e.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function () { loadGPXFile(file.name.replace(/\.gpx$/i, ''), String(reader.result)); };
-      reader.onerror = function () { toast('파일을 읽지 못했습니다'); };
-      reader.readAsText(file);
-      e.target.value = '';
+      var input = e.target;
+      var file = input.files && input.files[0];
+      if (!file) {
+        log('INFO', 'GPX 파일 선택 취소 — 선택된 파일 없음');
+        return;
+      }
+      var sizeTxt = file.size >= 1024 ? (file.size / 1024).toFixed(1) + ' KB' : file.size + ' B';
+      log('INFO', 'GPX 파일 선택: "' + file.name + '" · ' + sizeTxt + (file.type ? ' · ' + file.type : ' · 형식 미상'));
+      var finish = function (err, text) {
+        input.value = '';
+        if (err || typeof text !== 'string') {
+          log('ERR', 'GPX 파일 읽기 실패: "' + file.name + '" — ' + (err && err.message ? err.message : '내용을 읽지 못했습니다'));
+          toast('GPX 파일을 읽지 못했습니다');
+          return;
+        }
+        log('INFO', 'GPX 파일 읽음: "' + file.name + '" · ' + text.length + '자');
+        loadGPXFile(file.name.replace(/\.gpx$/i, ''), text);
+      };
+      if (typeof file.text === 'function') {
+        file.text().then(function (t) { finish(null, t); }, function (err) { finish(err); });
+      } else {
+        var reader = new FileReader();
+        reader.onload = function () { finish(null, String(reader.result)); };
+        reader.onerror = function () { finish(reader.error || new Error('파일을 읽지 못했습니다')); };
+        reader.readAsText(file);
+      }
     });
     $('riderKg').addEventListener('change', applyWeightsAndClamps);
     $('bikeKg').addEventListener('change', applyWeightsAndClamps);

@@ -24,7 +24,7 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 
 - 상단 연결 바: 트레이너 연결 · 클릭 V2 연결 · **심박계 연결** · 시뮬레이션 모드 토글(기본 ON, 장비 없이 데모 주행)
 - **BLE 심박계(Heart Rate Monitor)**: 표준 GATT **Heart Rate Service(`0x180D` / `'heart_rate'`)** 로 `requestDevice({ filters: [{ services: ['heart_rate'] }] })` 필터, **Heart Rate Measurement(`0x2A37`)** 알림 구독. `flags & 0x01`로 uint8(offset 1)/uint16 LE(offset 1..2) HR 파싱(20~250 bpm 범위 밖·0·잘린 프레임은 무시). 연결 중 버튼을 다시 누르면 해제(`disconnect`), `gattserverdisconnected` 처리와 디버그 로그 기록. 심박계 값이 들어오면 시뮬레이션 심박보다 **실제 값 우선**으로 표시·기록(TCX `HeartRateBpm`/Lap `AverageHeartRateBpm`·`MaximumHeartRateBpm`, CSV `hr_bpm`)되며, 끊기거나 5초 넘게 값이 없으면 기존 시뮬레이션 심박으로 돌아갑니다
-- GPX 불러오기(`<input type=file accept=".gpx">`) + 내장 데모 코스(**실제 남산 순환로 근사**: 소월로 → 장충단로 → 퇴계로 → 소파로, **약 9.91 km, +232 m, −7.3% ~ +7.9%**, 회현 37.5604,126.9755 출발)
+- GPX 불러오기 — 버튼(`📁 GPX 불러오기`) 위에 실제 `<input type=file>`을 겹쳐 두는 방식(`opacity:0` 오버레이). `accept` 속성 없이 모든 파일을 고를 수 있고(아이패드 파일 앱에서 `.gpx`가 비활성화되지 않음), `label for=hidden input`을 쓰지 않아 Bluefy/WKWebView에서도 열립니다. 파일 이름·크기·읽기/파싱 성공·실패가 BLE 디버그 로그에 기록됩니다 + 내장 데모 코스(**실제 남산 순환로 근사**: 소월로 → 장충단로 → 퇴계로 → 소파로, **약 9.91 km, +232 m, −7.3% ~ +7.9%**, 회현 37.5604,126.9755 출발)
 - Haversine 거리 → 5 m 리샘플 → 고도·경사 평활화(±25 m 중심차분, ±20 m 이동평균) → SVG 고도 프로파일 + 실시간 위치 마커
 - **코스 지도 (Leaflet 1.9.4 + Esri World Dark Gray 다크 타일·Reference 라벨 / OpenStreetMap 표준 밝은 타일)**: GPX 경로 폴리라인 + 실시간 이동 마커, `전체 코스 보기` · `내 위치 따라가기` 버튼, `타일: 다크/밝게` 전환. 아이패드 가로 화면에서는 고도 프로파일과 지도가 2단으로 나란히, 세로·모바일에서는 세로 1단으로 표시
 - **오프라인 SVG 경로 폴백**: Leaflet 로드 실패·오프라인(`navigator.onLine === false`)·타일 7초 무응답이면 지도 자리에 인라인 SVG 경로(시작·끝·현재 위치)가 자동 표시
@@ -34,6 +34,7 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
   - **`Zwift 기본 24단`**: 기존 Zwift 가상 기어비 0.75 ~ 5.49
   - 구버전(`gpxVirtualShift.v1`) 저장값은 v2 키로 이전되며, 프리셋이 없던 기존 사용자도 새 기본값 SRAM으로 자연스럽게 전환됩니다
 - 가상 기어 1~24단 + 기어 램프(탭으로 바로 선택) + 큰 `−`/`+` 버튼 + 키보드 ←→ / ↑↓ / + − (Space: 일시정지)
+- 레이아웃: 기어 큰 숫자는 2자리 폭 고정(`width: 1.95ch`, `tabular-nums`, 우측 정렬)이라 `9`→`10` 전환에도 기어 카드 폭·`/ 24` 위치·조합 배지(`33×17`/`46×21`) 위치가 1px도 흔들리지 않음. 메인 그리드 컬럼은 `minmax(0, …)`, 카드·그리드 아이템은 `min-width: 0`으로 768·820·1024 폭에서 가로 오버플로우 없음. 고도 프로파일 x축 마지막 눈금이 끝 거리 라벨(`9.91 km`)과 겹치면 그 눈금 숫자를 생략
 - 라이더 69 kg / 자전거 8 kg, 트레이너 난이도 25~100%(기본 100%), 경사 클램프 최소 −10% / 최대 +15% (localStorage 저장)
 - `라이딩 저장 (.tcx)` / `CSV 저장` — Strava·Garmin 업로드용
 - 접을 수 있는 `BLE 디버그 로그`(TX/RX hex, 반복 프레임 접기, "모든 프레임 기록" 옵션, 로그 복사)
