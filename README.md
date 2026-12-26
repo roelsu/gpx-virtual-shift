@@ -1,0 +1,57 @@
+# GPX 가상변속 — Zwift Click V2 + KICKR Move + GPX 코스 HUD
+
+브라우저에서 바로 여는 단일 HTML 앱입니다.
+
+**라이브 주소:** https://roelsu.github.io/gpx-virtual-shift/
+
+`index.html` 하나로 동작하는 **Zwift Click V2 + Wahoo KICKR Move(Zwift Cog) 가상변속 + GPX 코스 따라가기** Web Bluetooth 앱입니다.
+외부 CDN·폰트·라이브러리 의존이 0개라 오프라인에서도 UI·데모(시뮬레이션) 주행이 그대로 동작합니다.
+
+## 여는 방법
+
+### 아이패드 / iPhone
+
+1. App Store에서 **Bluefy – Browser for BLE** 설치 (iOS Safari는 Web Bluetooth 미지원).
+2. Bluefy 주소창에 위 **HTTPS 주소**를 입력해 열기. `file://`·`http://`에서는 Web Bluetooth가 막힙니다.
+3. **트레이너 연결** → `KICKR MOVE` 선택 → **클릭 V2 연결** → `Zwift Click` 선택.
+
+### 데스크톱
+
+Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주소를 열면 동일하게 동작합니다.
+장비가 없어도 **시뮬레이션 모드**(기본 ON)로 데모 주행을 해 볼 수 있습니다.
+
+## 주요 기능
+
+- 상단 연결 바: 트레이너 연결 · 클릭 V2 연결 · 시뮬레이션 모드 토글(기본 ON, 장비 없이 데모 주행)
+- GPX 불러오기(`<input type=file accept=".gpx">`) + 내장 데모 코스(약 7.95 km, +187 m, −7.3% ~ +8.0%)
+- Haversine 거리 → 5 m 리샘플 → 고도·경사 평활화(±25 m 중심차분, ±20 m 이동평균) → SVG 고도 프로파일 + 실시간 위치 마커
+- 실시간 계기판: 파워·케이던스·심박·가상 속도·경사도·경과 시간, 현재/다음 500m 경사, 진행/남은 거리, 고도, 주행 누적 상승
+- 가상 기어 1~24단(Zwift 24단 기어비 0.75~5.49) + 기어 램프(탭으로 바로 선택) + 큰 `−`/`+` 버튼 + 키보드 ←→ / ↑↓ / + − (Space: 일시정지)
+- 라이더 69 kg / 자전거 8 kg, 트레이너 난이도 25~100%(기본 100%), 경사 클램프 최소 −10% / 최대 +15% (localStorage 저장)
+- `라이딩 저장 (.tcx)` / `CSV 저장` — Strava·Garmin 업로드용
+- 접을 수 있는 `BLE 디버그 로그`(TX/RX hex, 반복 프레임 접기, "모든 프레임 기록" 옵션, 로그 복사)
+- Web Bluetooth 미지원 브라우저용 안내 배너
+
+## 프로토콜 요약 (출처)
+
+| 항목 | 값 | 출처 |
+|---|---|---|
+| Zwift Trainer Service | `00000001-19CA-4651-86E5-FA29DCDD09D1` (Async `…0002` notify / Control Point `…0003` write / SyncTx `…0004` indicate) | Makinolo "Zwift Trainer protocol"(2024-10-20), swift-gears, Zwift 특허 EP4478753 |
+| RideOn 핸드셰이크 | SyncRX에 `52 69 64 65 4F 6E`("RideOn") → SyncTx로 같은 바이트 에코 | Makinolo, swift-gears |
+| HubRidingData `0x03` | field1 Power, field2 Cadence, field3 SpeedX100, field4 HR, field5/6 Unknown | Makinolo (예시 `03 08 be 01 10 50 …` → 190W / 80rpm / 8.29 / HR 0) |
+| HubCommand Physical `0x04` field 5 | GearRatioX10000=2, BikeWeightx100=4, RiderWeightx100=5 | Makinolo 예시 `04 2A 08 10 00 20 81 05 28 C4 3B`, swift-gears |
+| HubCommand Simulation `0x04` field 4 | InclineX100=2 (sint32 ZigZag, %×100), CWa=3 (5100), Crr=4 (400) | Makinolo, swift-gears `flatRoad`, qdomyos 예시 `04 22 02 10 1A`(ZigZag 26 → 0.13%) |
+| Click V2 활성화 | `52 69 64 65 4F 6E 02 03` → `00 08 00` → `00 08 10` → (300ms) `FF 04 00` | zwiftboard, ClickTamer, FreeShift, openzclick |
+| keepalive / 유휴 리셋 | 3초마다 `RideOn`, Async 프레임 55초 없으면 `18`(Pod reset), 15초 무응답 시 재연결 | qdomyos PR #4743/#5551, zwiftboard, FreeShift |
+| 키패드 `0x23` | field1 = 32bit 비트맵(active-low, 0=눌림): `+`=0x1000, `B`=0x0020, `A/Y/Z`=0x10/0x40/0x80, `Minus`=0x0100 | Makinolo "Zwift Ride protocol", openzclick 실측 캡처, FreeShift |
+| 24단 기어비 | 0.75 0.87 0.99 1.11 1.23 1.38 1.53 1.68 1.86 2.04 2.22 2.40 2.61 2.82 3.03 3.24 3.49 3.74 3.99 4.24 4.54 4.84 5.14 5.49 | Zwift Insider, SHIFTR, swift-gears |
+
+## 알려진 한계 (v1)
+
+- 실제 KICKR MOVE / Click V2 하드웨어 미검증 — 커뮤니티 역공학 문서 기반 구현이며, 로그 패널로 프레임을 바로 확인·매핑 수정 가능.
+- 왼쪽 Click V2 포드는 Zwift 앱의 24시간 언락이 필요(오른쪽 `+`/`B`만으로 변속 가능하도록 설계).
+- 가상 속도는 단순 1D 물리 모델(CdA 0.51 m², Crr 0.004, 구동효율 97%)로 계산합니다.
+
+## 라이선스 / 사용
+
+개인용 프로토타입입니다. `index.html`을 그대로 호스팅하며, 외부 라이브러리를 사용하지 않습니다.
