@@ -29,6 +29,7 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 - **코스 지도 (Leaflet 1.9.4 + Esri World Dark Gray 다크 타일·Reference 라벨 / OpenStreetMap 표준 밝은 타일)**: GPX 경로 폴리라인 + 실시간 이동 마커, `전체 코스 보기` · `내 위치 따라가기` 버튼, `타일: 다크/밝게` 전환. 아이패드 가로 화면에서는 고도 프로파일과 지도가 2단으로 나란히, 세로·모바일에서는 세로 1단으로 표시
 - **오프라인 SVG 경로 폴백**: Leaflet 로드 실패·오프라인(`navigator.onLine === false`)·타일 7초 무응답이면 지도 자리에 인라인 SVG 경로(시작·끝·현재 위치)가 자동 표시
 - 실시간 계기판: 파워·케이던스·심박·가상 속도·경사도·경과 시간, 현재/다음 500m 경사, 진행/남은 거리, 고도, 주행 누적 상승
+- **페달링 감지 · 자동 시작(Auto-Start) / 자동 일시정지(Auto-Pause) (v8)**: 앱을 여는 순간 타이머가 바로 흐르지 않고 **페달 대기** 상태로 기다립니다. 실기기(Zwift `HubRidingData` 또는 FTMS `Indoor Bike Data 0x2AD2`)에서 `cadence > 0 rpm` 또는 `power ≥ 10 W`(10W 미만 노이즈 무시)가 들어오면 즉시 **주행 중**이 되어 타이머·거리·기록이 시작되고, 주행 중 3초 동안 페달링이 감지되지 않으면 **일시정지(자동)** 로 타이머·거리·샘플(.fit/.tcx/.csv)이 멈춥니다(다시 페달을 돌리면 즉시 재개). 트레이너의 관성 잔여 속도에 속지 않도록 케이던스·파워 데이터가 있을 때는 속도를 보지 않고, 케이던스·파워 필드가 없는 FTMS 프레임에서만 `speed > 0.5 km/h` 를 보조로 씁니다. 수동 일시정지 버튼(`Space`)은 별도 **일시정지(수동)** 상태로 분리되어 페달이 돌아도 자동 재개되지 않습니다. 코스 카드의 상태 배지(`페달 대기` / `주행 중` / `일시정지(자동)` / `일시정지(수동)` / `완주`), 시뮬레이션 모드용 **`🚴 페달링 (시뮬)`** 버튼, 설정의 **페달링 감지 · 자동 일시정지** 스위치(기본 ON, `gpxVirtualShift.v2`의 `autoPause`로 저장)를 제공합니다
 - **기어 세팅 프리셋 (설정에서 전환, localStorage `gpxVirtualShift.v2`에 저장)**
   - **`SRAM 46-33 / 10-33` (기본값)**: SRAM AXS 12단 카세트 XG-1270 10-33T `10-11-12-13-14-15-17-19-21-24-28-33` × 체인링 33T(이너)/46T(아우터) = 24개 조합을 기어비(`front / rear`) 오름차순으로 1~24단에 매핑. `1단 33×33 = 1.00` ~ `24단 46×10 = 4.60` (예: `15단 46×17 = 2.71`). 현재 기어 카드에 **앞×뒤 조합(`46×19`)과 기어비(`2.42`)**를 함께 표시
   - **`Zwift 기본 24단`**: 기존 Zwift 가상 기어비 0.75 ~ 5.49
@@ -58,6 +59,7 @@ Windows / macOS / Android의 크롬(Chrome)·엣지(Edge)에서 같은 HTTPS 주
 | Zwift 24단 기어비 | 0.75 0.87 0.99 1.11 1.23 1.38 1.53 1.68 1.86 2.04 2.22 2.40 2.61 2.82 3.03 3.24 3.49 3.74 3.99 4.24 4.54 4.84 5.14 5.49 | Zwift Insider, SHIFTR, swift-gears |
 | SRAM XG-1270 10-33T 카세트 | 10-11-12-13-14-15-17-19-21-24-28-33 (12단) | SRAM 공식 스펙, HLC / True Bicycles / Bikeinn 카탈로그 |
 | Heart Rate Service `0x180D` / Heart Rate Measurement `0x2A37` | flags bit0: 0 → uint8 HR @1, 1 → uint16 LE HR @1..2 (bit1–2 센서 접촉, bit3 Energy, bit4 RR) | Bluetooth SIG GATT Specification Supplement / Heart Rate Service 1.0 |
+| FTMS Indoor Bike Data `0x2AD2` (페달링 감지용 파서) | flags(uint16 LE) bit0=1 이면 Instantaneous Speed 없음(More Data) · bit1 평균 속도(0.01 km/h) · bit2 Instantaneous Cadence(0.5 rpm) · bit3 평균 케이던스 · bit4 총 거리(uint24 m) · bit5 저항(sint16) · bit6 Instantaneous Power(sint16 W) · bit7 평균 파워 | Bluetooth SIG Fitness Machine Service 1.0 |
 
 ## 테스트 (로컬 사본 기준)
 
@@ -66,7 +68,7 @@ python3 tests/test_all.py
 ```
 
 - esprima 4.0.1 로 `<script>` 구문 검사
-- QuickJS 로 Core(순수 함수) 실행 후 238개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, **FIT Activity 바이너리 — 헤더·헤더/파일 CRC-16·정의/데이터 메시지·scale/offset/semicircles/epoch 역변환·무효 센티널·normalized_power**, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, **시퀀셜 16단 테이블·앞변속 1회(9단 33×13 → 10단 46×17)·크로스체인 제외·최대단 clamp·기어비 최근접 매핑**, **수동 2×12단 프리셋·33T/46T 앞변속·Z(0x0080) 엣지/debounce·(frontIdx, 단수) 왕복 매핑·GearRatioX10000**, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary)
+- QuickJS 로 Core(순수 함수) 실행 후 283개 단위 테스트(바이트 단위 인코더/디코더, GPX·경사 평활화, 물리 모델, TCX/CSV, **FIT Activity 바이너리 — 헤더·헤더/파일 CRC-16·정의/데이터 메시지·scale/offset/semicircles/epoch 역변환·무효 센티널·normalized_power**, 엣지 트리거, SRAM 프리셋·정렬·조합 라벨·저장값 이전, **시퀀셜 16단 테이블·앞변속 1회(9단 33×13 → 10단 46×17)·크로스체인 제외·최대단 clamp·기어비 최근접 매핑**, **수동 2×12단 프리셋·33T/46T 앞변속·Z(0x0080) 엣지/debounce·(frontIdx, 단수) 왕복 매핑·GearRatioX10000**, 데모 코스 남산 좌표, Heart Rate Measurement `0x2A37` uint8/uint16/비정상값 파싱·hrSummary, **v8 페달링 감지 임계값·노이즈/관성 잔여 속도 무시·FTMS `0x2AD2` 파서·자동 시작/3초 유예 후 자동 일시정지/재페달링 재개/수동 일시정지 우선/토글 OFF 상태 머신·오토포즈 제외 .fit 기록 일관성**)
 - `tests/test_all.py` 에 자체 엄격 FIT 디코더를 포함해 바이트 단위로 검증하며, Garmin 공식 `garmin-fit-sdk` · `fitparse` 가 설치되어 있으면 같은 파일을 두 디코더로도 교차 파싱합니다(2026-12-26: garmin-fit-sdk 21.223.0 `check_integrity()` 통과·decode 오류 0건, fitparse 1.2.0 파싱 성공). 결과 파일: `tests/sample_output.tcx`, `tests/sample_output.csv`, `tests/sample_output.fit`
 
 ## 알려진 한계 (v2)
@@ -77,6 +79,7 @@ python3 tests/test_all.py
 - 가상 속도는 단순 1D 물리 모델(CdA 0.51 m², Crr 0.004, 구동효율 97%)로 계산합니다.
 - FIT 파일은 Garmin 공식 SDK와 커뮤니티 디코더(fitparse) 파싱까지 검증했으며, 가민 커넥트·스트라바·Intervals.icu 실제 업로드는 미검증입니다. `manufacturer=255`(development)라 가민 커넥트에서는 기기명이 표시되지 않고 Training Effect·VO₂ Max 같은 Garmin 기기 전용 지표는 제공되지 않습니다. `record.grade`(sint16, scale 100)와 `enhanced_altitude`/`enhanced_speed` 필드는 표준 프로파일 필드이며, 30초 미만 라이딩의 `normalized_power` 는 무효값(`0xFFFF`)으로 기록됩니다.
 - 지도 타일은 온라인일 때만 표시됩니다. 오프라인에서는 SVG 경로 폴백만 보이고, 타일 전환(다크/밝게)은 온라인일 때 반영됩니다.
+- 실기기 트레이너 연결은 Zwift Trainer Service(`0002`/`0003`)의 `HubRidingData`(power·cadence)를 사용하며, FTMS `Indoor Bike Data 0x2AD2` 파서(`Core.parseIndoorBikeData`)는 순수 함수로 제공하고 단위 테스트만 검증했습니다(실제 FTMS GATT 구독 경로는 연결하지 않음). v8 페달링 감지·오토포즈의 실기기 동작(트레이너 0W/0rpm 시 자동 일시정지, 재페달링 시 재개)은 아직 실기기에서 검증하지 않았습니다.
 - 내장 데모 코스의 좌표는 OpenStreetMap 남산 도로 형상을 약 10 m 허용오차로 단순화한 근사값입니다.
 
 ## 라이선스 / 사용

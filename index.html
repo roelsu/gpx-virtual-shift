@@ -181,6 +181,21 @@
   .settings-actions .group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; }
   .settings-actions .btn { white-space: nowrap; }
   .eff-grade { font-size: 12px; color: #7d93a8; font-variant-numeric: tabular-nums; }
+  /* v8: 페달링 감지 상태 배지 — 페달 대기(앰버 펄스) / 주행 중(그린) / 일시정지(자동)(오렌지) / 일시정지(수동)(레드) / 완주(바이올렛) */
+  .pedal-badge { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 12px; border-radius: 11px; border: 1px solid #2a3d52; background: rgba(18, 27, 39, .9); font-size: 12.5px; font-weight: 750; letter-spacing: -.01em; color: #9fb3c6; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .pedal-badge .dot { width: 8px; height: 8px; border-radius: 50%; background: #7d93a8; flex: none; }
+  .pedal-badge.waiting { color: #fde68a; border-color: rgba(251, 191, 36, .45); background: rgba(70, 50, 10, .45); }
+  .pedal-badge.waiting .dot { background: #fbbf24; animation: pulse 1.2s infinite; }
+  .pedal-badge.riding { color: #a7f3d0; border-color: rgba(52, 211, 153, .55); background: rgba(20, 50, 43, .72); }
+  .pedal-badge.riding .dot { background: #34d399; box-shadow: 0 0 9px #34d399; }
+  .pedal-badge.autopause { color: #fdba74; border-color: rgba(251, 146, 60, .5); background: rgba(67, 34, 8, .5); }
+  .pedal-badge.autopause .dot { background: #fb923c; }
+  .pedal-badge.manual { color: #fca5a5; border-color: rgba(248, 113, 113, .45); background: rgba(60, 20, 20, .5); }
+  .pedal-badge.manual .dot { background: #f87171; }
+  .pedal-badge.finished { color: #c4b5fd; border-color: rgba(167, 139, 250, .5); background: rgba(40, 30, 75, .55); }
+  .pedal-badge.finished .dot { background: #a78bfa; }
+  .pedal-switch { width: 100%; justify-content: flex-start; }
+  .pedal-switch .sim-text { font-size: 12.5px; font-weight: 650; color: #cbd5e1; }
 
   /* ---------- details panels ---------- */
   details.card > summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 700; font-size: 14px; }
@@ -288,6 +303,8 @@
           <input id="fileGpx" class="file-pick-input" type="file" aria-label="GPX 파일 불러오기">
         </div>
         <button id="btnDemo" class="btn" type="button">데모 코스</button>
+        <span id="pedalBadge" class="pedal-badge waiting" role="status" aria-live="polite" title="페달링 감지 상태 — 페달을 돌리면 자동으로 시작되고, 3초 멈추면 자동 일시정지합니다"><span class="dot"></span><span id="pedalBadgeText">페달 대기</span></span>
+        <button id="btnSimPedal" class="btn" type="button" hidden aria-pressed="false">🚴 페달링 (시뮬)</button>
         <button id="btnPause" class="btn" type="button">일시정지</button>
         <button id="btnReset" class="btn ghost" type="button">처음부터</button>
       </div>
@@ -403,6 +420,14 @@
       <label for="maxGrade">최대 경사 클램프</label>
       <div class="input-wrap"><input id="maxGrade" type="number" inputmode="decimal" step="0.5" min="0" max="25" value="15"><span class="unit">%</span></div>
     </div>
+    <div class="field wide">
+      <label for="pedalToggle">페달링 감지 · 자동 일시정지</label>
+      <label class="sim-switch pedal-switch" for="pedalToggle" title="켜면 페달링이 감지될 때만 시간·거리·기록이 흐르고, 3초 멈추면 자동 일시정지합니다. 끄면 예전처럼 앱을 여는 즉시 시간이 흐릅니다">
+        <input id="pedalToggle" type="checkbox" checked>
+        <span class="track"><span class="thumb"></span></span>
+        <span class="sim-text" id="pedalToggleText">자동 일시정지 켜짐</span>
+      </label>
+    </div>
     <div class="settings-actions">
       <div class="group">
         <button id="btnFit" class="btn primary" type="button">⬇ 라이딩 저장 (.fit)</button>
@@ -473,6 +498,15 @@
         <li><b>라이딩 저장 (.fit)</b>은 가민 커넥트·스트라바·Intervals.icu 업로드용 <b>Garmin FIT Activity</b> 파일을 브라우저에서 직접 만듭니다(외부 라이브러리 없음). 파일명은 <b>gpx-vshift-YYYYMMDD-HHMM.fit</b>입니다.</li>
         <li>FIT 파일에는 1초 샘플(위치·고도·속도·파워·케이던스·심박·경사·거리)과 랩·세션 요약(평균/최대, 케이던스, 상승/하강, 총 일량, 30초 롤링 정규화 파워)이 들어가며, 종목은 <b>사이클링 · 세부 종목 virtual_activity(가상 라이딩)</b>로 기록됩니다. 파일 생성 결과(샘플 수·바이트 크기·CRC16)는 <b>BLE 디버그 로그</b>에 남습니다.</li>
         <li>기존 <b>.tcx</b>와 <b>CSV</b> 저장도 그대로 있습니다.</li>
+      </ul>
+      <h3>7. 페달링 감지 · 자동 시작 / 자동 일시정지</h3>
+      <ul>
+        <li>앱을 열면 바로 시간이 흐르지 않고 <b>페달 대기</b> 상태로 기다립니다. 페달을 돌리기 시작하면(케이던스 &gt; 0 rpm 또는 파워 ≥ 10 W) 자동으로 <b>주행 중</b>이 되어 타이머·거리·기록이 시작됩니다.</li>
+        <li>주행 중 페달링이 <b>3초</b> 동안 감지되지 않으면 자동으로 <b>일시정지(자동)</b> 상태가 되어 타이머·거리·기록이 멈춥니다. 다시 페달을 돌리면 즉시 자동 재개됩니다. 코스 카드의 상태 배지로 현재 상태를 볼 수 있습니다.</li>
+        <li>일시정지 버튼(또는 Space)으로 직접 멈춘 <b>일시정지(수동)</b> 상태에서는 페달이 돌아도 자동으로 재개하지 않습니다. 다시 누르면 페달 대기로 돌아가 페달링을 감지하면 재개됩니다.</li>
+        <li>자동 일시정지 중에는 시간·거리·샘플(.fit/.tcx/.csv 기록)이 쌓이지 않아 평균 파워·속도와 기록 시간이 왜곡되지 않습니다.</li>
+        <li>시뮬레이션 모드에서는 코스 카드의 <b>🚴 페달링 (시뮬)</b> 버튼으로 페달링을 켜고 끌 수 있습니다. 꺼 두면 3초 뒤 자동 일시정지되는 동작을 그대로 시험할 수 있습니다.</li>
+        <li>설정의 <b>페달링 감지 · 자동 일시정지</b> 스위치를 끄면 기존처럼 앱을 여는 즉시 시간이 흐릅니다(설정은 gpxVirtualShift.v2 에 저장됨).</li>
       </ul>
     </div>
   </details>
@@ -778,6 +812,134 @@ const Core = (function () {
       if (h > 0) { n++; sum += h; if (h > max) max = h; }
     }
     return { count: n, avg: n ? Math.round(sum / n) : 0, max: Math.round(max) };
+  }
+
+  // ---------- v8: 페달링 감지 + 자동 시작(Auto-Start) / 자동 일시정지(Auto-Pause) ----------
+  // 실기기 데이터(Zwift HubRidingData 또는 FTMS Indoor Bike Data 0x2AD2)와 시뮬레이션 모두 같은 기준을 쓴다.
+  //   - cadence > 0 rpm  OR  power >= 10 W 가 우선 (트레이너의 관성 잔여 속도에 속지 않음)
+  //   - 케이던스·파워 필드가 아예 없는 데이터(FTMS 플래그)에서만 speed > 0.5 km/h 보조
+  var PEDAL_POWER_W = 10;           // 파워 임계값(W): 10W 미만 노이즈는 페달링으로 보지 않음
+  var PEDAL_CADENCE_RPM = 0;        // 케이던스 임계값(rpm): 0 보다 크면 페달링
+  var PEDAL_SPEED_KMH = 0.5;        // 속도 보조 임계값(km/h)
+  var PEDAL_AUTOPAUSE_SEC = 3;      // 페달링 미감지 지속 시간(초) → 자동 일시정지 (히스테리시스)
+  var PEDAL_STATE = Object.freeze({ WAITING: 'waiting', RIDING: 'riding', AUTOPAUSE: 'autopause', MANUAL: 'manual', FINISHED: 'finished' });
+  var PEDAL_STATE_LABEL = Object.freeze({
+    waiting: '페달 대기', riding: '주행 중', autopause: '일시정지(자동)', manual: '일시정지(수동)', finished: '완주'
+  });
+  function pedalStateLabel(s) { return PEDAL_STATE_LABEL[s] || PEDAL_STATE_LABEL.waiting; }
+
+  // 표본 → 페달링 여부.
+  // sample: power(W) · cadence(rpm) · speedKmh(km/h), hasPower/hasCadence/hasSpeed 로 필드 유무 구분(FTMS 플래그).
+  function isPedaling(sample, opts) {
+    if (!sample) return false;
+    var o = opts || {};
+    var pW = (o.powerW === undefined) ? PEDAL_POWER_W : o.powerW;
+    var cRpm = (o.cadenceRpm === undefined) ? PEDAL_CADENCE_RPM : o.cadenceRpm;
+    var sKmh = (o.speedKmh === undefined) ? PEDAL_SPEED_KMH : o.speedKmh;
+    var power = Number(sample.power), cadence = Number(sample.cadence), speed = Number(sample.speedKmh);
+    var hasPower = sample.hasPower !== false && isFinite(power);
+    var hasCadence = sample.hasCadence !== false && isFinite(cadence);
+    if (hasPower || hasCadence) {
+      if (hasCadence && cadence > cRpm) return true;
+      if (hasPower && power >= pW) return true;
+      return false; // 케이던스·파워 중 하나라도 있는 데이터면 속도(관성 잔여)는 보지 않는다
+    }
+    var hasSpeed = sample.hasSpeed !== false && isFinite(speed);
+    return hasSpeed && speed > sKmh;
+  }
+
+  // Bluetooth SIG Fitness Machine Service — Indoor Bike Data (0x2AD2)
+  // flags(uint16 LE): bit0=1 이면 Instantaneous Speed 없음(More Data). bit1=평균 속도 · bit2=Instantaneous Cadence(0.5 rpm) ·
+  // bit3=평균 케이던스 · bit4=총 거리(uint24 m) · bit5=저항(sint16) · bit6=Instantaneous Power(sint16 W) · bit7=평균 파워
+  function parseIndoorBikeData(bytes) {
+    if (!bytes || bytes.length < 2) return null;
+    var flags = bytes[0] | (bytes[1] << 8);
+    var i = 2;
+    var out = { flags: flags, speedKmh: 0, cadence: 0, power: 0, distanceM: 0, resistance: 0, avgSpeedKmh: 0, avgCadence: 0, avgPower: 0,
+      hasSpeed: false, hasCadence: false, hasPower: false };
+    var need = function (n) { return i + n <= bytes.length; };
+    var s16 = function (lo, hi) { var v = lo | (hi << 8); return v >= 0x8000 ? v - 0x10000 : v; };
+    if (!(flags & 0x0001)) { if (!need(2)) return null; out.speedKmh = (bytes[i] | (bytes[i + 1] << 8)) / 100; out.hasSpeed = true; i += 2; }
+    if (flags & 0x0002) { if (!need(2)) return null; out.avgSpeedKmh = (bytes[i] | (bytes[i + 1] << 8)) / 100; i += 2; }
+    if (flags & 0x0004) { if (!need(2)) return null; out.cadence = (bytes[i] | (bytes[i + 1] << 8)) / 2; out.hasCadence = true; i += 2; }
+    if (flags & 0x0008) { if (!need(2)) return null; out.avgCadence = (bytes[i] | (bytes[i + 1] << 8)) / 2; i += 2; }
+    if (flags & 0x0010) { if (!need(3)) return null; out.distanceM = bytes[i] | (bytes[i + 1] << 8) | (bytes[i + 2] << 16); i += 3; }
+    if (flags & 0x0020) { if (!need(2)) return null; out.resistance = s16(bytes[i], bytes[i + 1]); i += 2; }
+    if (flags & 0x0040) { if (!need(2)) return null; out.power = s16(bytes[i], bytes[i + 1]); out.hasPower = true; i += 2; }
+    if (flags & 0x0080) { if (!need(2)) return null; out.avgPower = s16(bytes[i], bytes[i + 1]); i += 2; }
+    return out;
+  }
+
+  // 페달링 감지 상태 머신 (순수 함수):
+  //   waiting   페달 대기      — 타이머/거리/기록 정지. 페달링 감지 즉시 riding.
+  //   riding    주행 중        — 타이머/거리/기록 진행. autoPauseSec 동안 계속 미감지면 autopause.
+  //   autopause 일시정지(자동) — 타이머/거리/기록 정지. 페달링 감지 즉시 riding.
+  //   manual    일시정지(수동) — 페달이 돌아도 자동 재개하지 않는다. toggleManual 로만 해제.
+  //   finished  완주           — reset 전까지 정지.
+  function createPedalController(opts) {
+    opts = opts || {};
+    var autoPauseSec = (opts.autoPauseSec === undefined) ? PEDAL_AUTOPAUSE_SEC : opts.autoPauseSec;
+    var autoPauseEnabled = opts.autoPauseEnabled !== false; // 기본 ON
+    var st = autoPauseEnabled ? PEDAL_STATE.WAITING : PEDAL_STATE.RIDING;
+    var noPedalSinceMs = null;
+    var pedaling = false;
+    function isRunning() { return st === PEDAL_STATE.RIDING; }
+    function tick(nowMs, isPedal) {
+      var prev = st;
+      pedaling = !!isPedal;
+      if (!autoPauseEnabled) {
+        // 페달링 감지 꺼짐: 수동 일시정지/완주만 예외, 나머지는 기존처럼 항상 주행
+        if (st === PEDAL_STATE.WAITING || st === PEDAL_STATE.AUTOPAUSE) st = PEDAL_STATE.RIDING;
+        noPedalSinceMs = null;
+      } else if (st === PEDAL_STATE.WAITING) {
+        if (pedaling) { st = PEDAL_STATE.RIDING; noPedalSinceMs = null; }
+      } else if (st === PEDAL_STATE.RIDING) {
+        if (pedaling) noPedalSinceMs = null;
+        else if (noPedalSinceMs === null) noPedalSinceMs = nowMs;
+        else if ((nowMs - noPedalSinceMs) >= autoPauseSec * 1000) { st = PEDAL_STATE.AUTOPAUSE; noPedalSinceMs = null; }
+      } else if (st === PEDAL_STATE.AUTOPAUSE) {
+        if (pedaling) { st = PEDAL_STATE.RIDING; noPedalSinceMs = null; }
+      }
+      // manual / finished: 자동 전이 없음
+      return { state: st, prevState: prev, changed: st !== prev, running: isRunning(), pedaling: pedaling };
+    }
+    return {
+      tick: tick,
+      state: function () { return st; },
+      label: function () { return pedalStateLabel(st); },
+      isRunning: isRunning,
+      isPedaling: function () { return pedaling; },
+      autoPauseEnabled: function () { return autoPauseEnabled; },
+      setAutoPauseEnabled: function (on) {
+        autoPauseEnabled = !!on;
+        if (!autoPauseEnabled) {
+          if (st === PEDAL_STATE.WAITING || st === PEDAL_STATE.AUTOPAUSE) st = PEDAL_STATE.RIDING;
+          noPedalSinceMs = null;
+        } else if (st === PEDAL_STATE.RIDING) {
+          noPedalSinceMs = null; // 감지를 켜면 유예 autoPauseSec 초를 새로 센다
+        }
+        return st;
+      },
+      toggleManual: function () {
+        var prev = st;
+        if (st === PEDAL_STATE.FINISHED) return { state: st, prevState: prev, changed: false, running: isRunning() };
+        if (st === PEDAL_STATE.MANUAL) st = autoPauseEnabled ? PEDAL_STATE.WAITING : PEDAL_STATE.RIDING;
+        else st = PEDAL_STATE.MANUAL;
+        noPedalSinceMs = null;
+        return { state: st, prevState: prev, changed: st !== prev, running: isRunning() };
+      },
+      reset: function () {
+        st = autoPauseEnabled ? PEDAL_STATE.WAITING : PEDAL_STATE.RIDING;
+        noPedalSinceMs = null; pedaling = false;
+        return st;
+      },
+      finish: function () { st = PEDAL_STATE.FINISHED; noPedalSinceMs = null; return st; },
+      graceRemainingMs: function (nowMs) {
+        if (st !== PEDAL_STATE.RIDING || noPedalSinceMs === null) return null;
+        var left = autoPauseSec * 1000 - (nowMs - noPedalSinceMs);
+        return left > 0 ? left : 0;
+      }
+    };
   }
 
   // ---------- 기어 세팅 프리셋 ----------
@@ -1721,6 +1883,10 @@ const Core = (function () {
     parseKeypadFrame: parseKeypadFrame, createShiftDetector: createShiftDetector,
     // heart rate (표준 GATT Heart Rate Service)
     HR_MIN_BPM: HR_MIN_BPM, HR_MAX_BPM: HR_MAX_BPM, parseHeartRate: parseHeartRate, hrSummary: hrSummary,
+    // v8: pedal detection + auto-start / auto-pause
+    PEDAL_POWER_W: PEDAL_POWER_W, PEDAL_CADENCE_RPM: PEDAL_CADENCE_RPM, PEDAL_SPEED_KMH: PEDAL_SPEED_KMH, PEDAL_AUTOPAUSE_SEC: PEDAL_AUTOPAUSE_SEC,
+    PEDAL_STATE: PEDAL_STATE, PEDAL_STATE_LABEL: PEDAL_STATE_LABEL, pedalStateLabel: pedalStateLabel,
+    isPedaling: isPedaling, parseIndoorBikeData: parseIndoorBikeData, createPedalController: createPedalController,
     // gears
     GEAR_RATIOS: GEAR_RATIOS, GEAR_COUNT: GEAR_COUNT, gearRatio: gearRatio,
     SRAM_CASSETTE: SRAM_CASSETTE, SRAM_CHAINRINGS: SRAM_CHAINRINGS, SRAM_GEARS: SRAM_GEARS, ZWIFT_GEARS: ZWIFT_GEARS,
@@ -1773,14 +1939,17 @@ function initApp() {
   // v2: gearPreset 추가 + 기본값 SRAM. v1 저장값은 읽기만 해서 v2로 이전(기어 프리셋은 새 기본값 SRAM).
   var STORE_KEY = 'gpxVirtualShift.v2';
   var LEGACY_STORE_KEYS = ['gpxVirtualShift.v1'];
-  var settings = { riderKg: 69, bikeKg: 8, difficulty: 100, minGrade: -10, maxGrade: 15, gearPreset: Core.DEFAULT_GEAR_PRESET };
+  var settings = { riderKg: 69, bikeKg: 8, difficulty: 100, minGrade: -10, maxGrade: 15, gearPreset: Core.DEFAULT_GEAR_PRESET, autoPause: true };
   var state = {
     gear: 13, frontIdx: 0, simMode: true, paused: false, finished: false, demo: true,
     course: null, courseSource: 'demo',
     distance: 0, speed: 0, elapsed: 0, power: 0, cadence: 0, hr: 0,
     grade: 0, effGrade: 0, nextGrade: 0, lastEle: 0, riddenAscent: 0,
-    samples: [], startTimeMs: Date.now(), nextSampleAt: 0.5
+    samples: [], startTimeMs: Date.now(), nextSampleAt: 0.5,
+    simPedaling: false, pedalState: 'waiting'
   };
+  // v8: 페달링 감지 상태 머신 (waiting → riding → autopause ↔ riding, manual 은 자동 재개 없음)
+  var pedalCtrl = Core.createPedalController({ autoPauseSec: Core.PEDAL_AUTOPAUSE_SEC, autoPauseEnabled: true });
 
   function loadSettings() {
     try {
@@ -1813,6 +1982,7 @@ function initApp() {
       }
       state.gear = clamp(state.gear, 1, Core.gearCount(settings.gearPreset));
       if (typeof saved.simMode === 'boolean') state.simMode = saved.simMode;
+      if (typeof saved.autoPause === 'boolean') settings.autoPause = saved.autoPause;
       if (fromLegacy) saveSettings(); // v1 → v2 키로 이전 저장 (프리셋은 SRAM 기본값)
     } catch (e) { /* 저장소가 막혀 있으면 기본값 */ }
   }
@@ -1821,7 +1991,7 @@ function initApp() {
       var payload = {
         riderKg: settings.riderKg, bikeKg: settings.bikeKg, difficulty: settings.difficulty,
         minGrade: settings.minGrade, maxGrade: settings.maxGrade, gearPreset: settings.gearPreset,
-        gear: state.gear, simMode: state.simMode
+        gear: state.gear, simMode: state.simMode, autoPause: settings.autoPause
       };
       if (Core.gearPreset(settings.gearPreset).manualFront) {
         // 수동 앞변속 2×12단: gearPreset 'sram2x12' + frontIdx + rearIdx 저장
@@ -2938,10 +3108,88 @@ function initApp() {
       state.nextGrade = Core.gradeOver(state.course, 0, 500);
     } else { state.grade = 0; state.lastEle = 0; state.nextGrade = 0; }
     state.effGrade = effectiveTrainerGrade();
-    state.paused = false;
-    var bp = $('btnPause'); if (bp) bp.textContent = '일시정지';
+    pedalCtrl.reset(); // v8: 페달 대기 (자동 일시정지 꺼짐이면 바로 주행)
+    updatePedalUI();
     updateReadouts(); updateProfileMarker(); updateMapRider();
     if (!silent) log('INFO', '라이딩을 처음부터 다시 시작합니다');
+  }
+  // ---------- v8: 페달링 감지 → 자동 시작 / 자동 일시정지 ----------
+  // 현재 페달 입력 표본 (Core.isPedaling 기준):
+  //   - 시뮬레이션 모드: '🚴 페달링 (시뮬)' 버튼이 켜져 있으면 페달링, 꺼져 있으면 정지
+  //   - 트레이너: 최근 3초 안에 들어온 HubRidingData의 power / cadence (cadence > 0 또는 power >= 10 W)
+  function currentPedalSample() {
+    if (state.simMode) return state.simPedaling ? { power: 150, cadence: 85 } : { power: 0, cadence: 0 };
+    if (trainer.ready && trainer.data && trainer.lastDataAt && (Date.now() - trainer.lastDataAt) < 3000) {
+      var d = trainer.data;
+      return { power: d.power, cadence: d.cadence, speedKmh: d.speedX100 / 100, hasPower: true, hasCadence: true, hasSpeed: true };
+    }
+    return { power: 0, cadence: 0 };
+  }
+  function onPedalStateChange(prev, next) {
+    state.pedalState = next;
+    if (next === 'riding' && prev === 'waiting') {
+      if (!state.samples.length) state.startTimeMs = Date.now(); // 첫 페달링 시점부터 기록 시각 시작
+      log('INFO', '페달링 감지 → 주행 시작 (타이머·기록 시작)');
+    } else if (next === 'riding' && prev === 'autopause') {
+      log('INFO', '페달링 감지 → 자동 재개');
+    } else if (next === 'autopause') {
+      log('INFO', '페달링 ' + Core.PEDAL_AUTOPAUSE_SEC + '초 미감지 → 자동 일시정지 (타이머·기록 정지)');
+    } else if (next === 'manual') {
+      log('INFO', '일시정지 (수동 — 페달이 돌아도 자동 재개하지 않습니다)');
+    } else if (prev === 'manual' && next === 'waiting') {
+      log('INFO', '주행 계속 — 페달링을 돌리면 바로 재개합니다');
+    } else if (prev === 'manual' && next === 'riding') {
+      log('INFO', '주행 계속');
+    } else if (next === 'finished') {
+      log('INFO', '코스 완주 — 자동 주행 정지');
+    }
+    updatePedalUI();
+  }
+  function updatePedalUI() {
+    var st = pedalCtrl.state();
+    state.pedalState = st;
+    state.paused = !pedalCtrl.isRunning();
+    var badge = $('pedalBadge');
+    if (badge) {
+      badge.className = 'pedal-badge ' + st;
+      setText($('pedalBadgeText'), Core.pedalStateLabel(st));
+    }
+    var bp = $('btnPause'); if (bp) bp.textContent = (st === 'manual') ? '계속' : '일시정지';
+    var sb = $('btnSimPedal');
+    if (sb) {
+      sb.hidden = !state.simMode;
+      sb.classList.toggle('on', !!state.simPedaling);
+      sb.setAttribute('aria-pressed', state.simPedaling ? 'true' : 'false');
+      setText(sb, state.simPedaling ? '🚴 페달링 중 (탭: 정지)' : '🚴 페달링 (시뮬)');
+    }
+  }
+  function setAutoPause(on) {
+    settings.autoPause = !!on;
+    var el = $('pedalToggle'); if (el) el.checked = settings.autoPause;
+    setText($('pedalToggleText'), settings.autoPause ? '자동 일시정지 켜짐' : '자동 일시정지 꺼짐 (항상 주행)');
+    var prev = pedalCtrl.state();
+    pedalCtrl.setAutoPauseEnabled(settings.autoPause);
+    saveSettings();
+    log('INFO', settings.autoPause ? '페달링 감지 · 자동 일시정지 켜짐 — 페달링이 감지될 때만 시간이 흐릅니다' : '페달링 감지 · 자동 일시정지 꺼짐 — 페달링과 무관하게 항상 시간이 흐릅니다');
+    var cur = pedalCtrl.state();
+    if (cur !== prev) onPedalStateChange(prev, cur); else updatePedalUI();
+  }
+  function stepIdleInputs(dt) {
+    // 대기/일시정지 중에는 시간·거리·기록을 건드리지 않고 표시값만 실제 입력(또는 0)으로 맞춘다
+    if (state.simMode) {
+      state.power += (0 - state.power) * (1 - Math.exp(-dt / 0.8));
+      state.cadence += (0 - state.cadence) * (1 - Math.exp(-dt / 0.6));
+    } else if (trainer.ready) {
+      var fresh = (Date.now() - trainer.lastDataAt) < 3000;
+      var d = fresh ? trainer.data : null;
+      state.power += ((d ? d.power : 0) - state.power) * (1 - Math.exp(-dt / 1.5));
+      state.cadence += ((d ? d.cadence : 0) - state.cadence) * (1 - Math.exp(-dt / 1.0));
+    } else {
+      state.power += (0 - state.power) * (1 - Math.exp(-dt / 1.5));
+      state.cadence += (0 - state.cadence) * (1 - Math.exp(-dt / 1.0));
+    }
+    state.speed += (0 - state.speed) * (1 - Math.exp(-dt / 1.0));
+    if (hrFresh()) state.hr = hrm.hr;
   }
   function avgPower() {
     var s = 0;
@@ -2981,16 +3229,22 @@ function initApp() {
     state.nextGrade = Core.gradeOver(course, state.distance, 500);
 
     if (state.simMode) {
-      var ratio = Core.gearInfo(state.gear, settings.gearPreset, state.frontIdx).ratio;
-      var rawCad = Core.cadenceFor(state.speed, ratio);
-      var p = 172 + 14 * Math.sin(state.elapsed / 9) + 6 * Math.sin(state.elapsed / 2.3);
-      if (state.grade > 3) p += 12;
-      if (rawCad > 104) p *= Math.max(0.35, Math.pow(104 / rawCad, 2));      // 헛돌면 파워 ↓
-      if (rawCad < 52) p *= 0.72 + 0.28 * Math.max(0, rawCad / 52);          // 무거운 기어로 버벅이면 파워 ↓
-      p = Math.max(0, p);
-      state.power += (p - state.power) * (1 - Math.exp(-dt / 0.8));
-      var cadT = Math.min(125, Math.max(0, rawCad + Math.sin(state.elapsed * 3.1) * 1.2));
-      state.cadence += (cadT - state.cadence) * (1 - Math.exp(-dt / 0.6));
+      if (!state.simPedaling) {
+        // 시뮬 페달링 정지(자동 일시정지 유예 3초 동안): 파워·케이던스가 0으로 빠지며 속도도 줄어든다
+        state.power += (0 - state.power) * (1 - Math.exp(-dt / 0.8));
+        state.cadence += (0 - state.cadence) * (1 - Math.exp(-dt / 0.6));
+      } else {
+        var ratio = Core.gearInfo(state.gear, settings.gearPreset, state.frontIdx).ratio;
+        var rawCad = Core.cadenceFor(state.speed, ratio);
+        var p = 172 + 14 * Math.sin(state.elapsed / 9) + 6 * Math.sin(state.elapsed / 2.3);
+        if (state.grade > 3) p += 12;
+        if (rawCad > 104) p *= Math.max(0.35, Math.pow(104 / rawCad, 2));      // 헛돌면 파워 ↓
+        if (rawCad < 52) p *= 0.72 + 0.28 * Math.max(0, rawCad / 52);          // 무거운 기어로 버벅이면 파워 ↓
+        p = Math.max(0, p);
+        state.power += (p - state.power) * (1 - Math.exp(-dt / 0.8));
+        var cadT = Math.min(125, Math.max(0, rawCad + Math.sin(state.elapsed * 3.1) * 1.2));
+        state.cadence += (cadT - state.cadence) * (1 - Math.exp(-dt / 0.6));
+      }
       var hrT = 92 + state.power * 0.30;
       state.hr += (hrT - state.hr) * (1 - Math.exp(-dt / 12));
     } else if (trainer.ready) {
@@ -3043,6 +3297,7 @@ function initApp() {
 
   function updateReadouts() {
     var c = state.course;
+    updatePedalUI();
     setText($('mPower'), String(Math.round(state.power)));
     setText($('mCadence'), String(Math.round(state.cadence)));
     if (hrFresh()) state.hr = hrm.hr;
@@ -3074,16 +3329,18 @@ function initApp() {
   function togglePause() {
     if (!state.course) return;
     if (state.finished) { resetRide(false); return; }
-    state.paused = !state.paused;
-    var b = $('btnPause'); if (b) b.textContent = state.paused ? '계속' : '일시정지';
-    log('INFO', state.paused ? '일시정지' : '주행 계속');
+    var prev = pedalCtrl.state();
+    var r = pedalCtrl.toggleManual(); // 수동 일시정지 ↔ 해제 (수동 정지 중에는 페달링으로 자동 재개하지 않는다)
+    if (r.changed) onPedalStateChange(prev, r.state);
   }
   function setSimMode(on, silent) {
     state.simMode = !!on;
+    if (state.simMode) state.simPedaling = false; // 시뮬레이션에서도 페달링은 '🚴 페달링 (시뮬)' 버튼으로 직접 준다
     var el = $('simToggle'); if (el) el.checked = state.simMode;
-    if (!silent) log('INFO', state.simMode ? '시뮬레이션 모드 켜짐 — 가상 파워/케이던스로 주행합니다 (트레이너 명령은 보내지 않음)' : '시뮬레이션 모드 꺼짐 — 트레이너 데이터를 사용합니다');
+    if (!silent) log('INFO', state.simMode ? '시뮬레이션 모드 켜짐 — 🚴 페달링 (시뮬) 버튼을 누르면 가상 파워/케이던스로 주행합니다 (트레이너 명령은 보내지 않음)' : '시뮬레이션 모드 꺼짐 — 트레이너 데이터를 사용합니다');
     if (!state.simMode && trainer.ready) flushTrainerState();
     saveSettings();
+    updatePedalUI();
   }
 
   // ---------- saving ----------
@@ -3207,7 +3464,12 @@ function initApp() {
     lastFrameTime = now;
     if (dt > 0.5) dt = 0.5;
     if (dt < 0) dt = 0;
-    if (state.course && !state.paused && !state.finished) {
+    // v8: 매 프레임 페달링 감지 → 상태 머신 (페달 대기 / 주행 중 / 일시정지(자동) / 일시정지(수동) / 완주)
+    if (state.course && !state.finished) {
+      var pe = pedalCtrl.tick(now, Core.isPedaling(currentPedalSample()));
+      if (pe.changed) onPedalStateChange(pe.prevState, pe.state);
+    }
+    if (state.course && !state.finished && pedalCtrl.isRunning()) {
       var remaining = dt;
       while (remaining > 1e-4) {
         var h = Math.min(0.1, remaining);
@@ -3215,6 +3477,13 @@ function initApp() {
         remaining -= h;
         if (state.finished) break;
       }
+      if (state.finished && pedalCtrl.state() !== 'finished') {
+        var pf = pedalCtrl.state();
+        pedalCtrl.finish();
+        onPedalStateChange(pf, 'finished');
+      }
+    } else if (state.course && dt > 0) {
+      stepIdleInputs(dt); // 대기/일시정지: 시간·거리·기록은 그대로, 표시값만 0으로 수렴
     }
     if (now - lastUiAt > 60) {
       lastUiAt = now;
@@ -3235,6 +3504,10 @@ function initApp() {
     $('minGrade').value = String(settings.minGrade);
     $('maxGrade').value = String(settings.maxGrade);
     $('simToggle').checked = state.simMode;
+    $('pedalToggle').checked = settings.autoPause !== false;
+    setText($('pedalToggleText'), settings.autoPause !== false ? '자동 일시정지 켜짐' : '자동 일시정지 꺼짐 (항상 주행)');
+    pedalCtrl.setAutoPauseEnabled(settings.autoPause !== false);
+    pedalCtrl.reset();
     $('gearPreset').value = settings.gearPreset;
     setText($('gearPresetNote'), Core.gearPreset(settings.gearPreset).short);
     renderGear();
@@ -3246,6 +3519,12 @@ function initApp() {
     $('btnTrainerAll').addEventListener('click', function () { connectTrainer(true); });
     $('btnClickAll').addEventListener('click', function () { connectClick(true); });
     $('simToggle').addEventListener('change', function () { setSimMode(this.checked); });
+    $('pedalToggle').addEventListener('change', function () { setAutoPause(this.checked); });
+    $('btnSimPedal').addEventListener('click', function () {
+      state.simPedaling = !state.simPedaling;
+      log('INFO', state.simPedaling ? '시뮬레이션 페달링 시작 — 페달링 감지' : '시뮬레이션 페달링 정지 — ' + Core.PEDAL_AUTOPAUSE_SEC + '초 뒤 자동 일시정지');
+      updatePedalUI();
+    });
     $('btnUp').addEventListener('click', function () { shiftGear(1, 'button'); });
     $('btnDown').addEventListener('click', function () { shiftGear(-1, 'button'); });
     $('btnFront').addEventListener('click', function () { toggleFront('button'); });
@@ -3324,18 +3603,19 @@ function initApp() {
       if (ok) initMap();
       else { setMapLive(false); log('WARN', '지도 라이브러리(Leaflet)를 불러오지 못해 인라인 SVG 경로 폴백을 표시합니다'); }
     });
-    log('INFO', '앱 초기화 완료 — 시뮬레이션 모드로 데모 코스를 바로 달릴 수 있습니다. (Web Bluetooth ' + (bleSupported ? '지원됨' : '미지원 — Bluefy/크롬 필요') + ')');
+    log('INFO', '앱 초기화 완료 — 페달 대기 상태입니다. 시뮬레이션 모드에서는 🚴 페달링 (시뮬) 버튼을 누르면 바로 달리고, 트레이너 연결 후에는 페달링을 감지하면 자동으로 시작됩니다. (Web Bluetooth ' + (bleSupported ? '지원됨' : '미지원 — Bluefy/크롬 필요') + ')');
     requestAnimationFrame(frame);
 
     // 스모크 테스트/디버깅용 훅
     window.GPXVirtualShift = {
-      core: Core, state: state, settings: settings, map: mapState, hrm: hrm,
+      core: Core, state: state, settings: settings, map: mapState, hrm: hrm, pedal: pedalCtrl,
       api: {
         connectHr: connectHr, disconnectHr: disconnectHr, hrFresh: hrFresh,
         shiftGear: shiftGear, setGear: setGear, toggleFront: toggleFront, setSimMode: setSimMode, stepRide: stepRide, resetRide: resetRide,
         loadDemo: loadDemo, loadGPXFile: loadGPXFile, saveFIT: saveFIT, saveTCX: saveTCX, saveCSV: saveCSV, buildRideObject: buildRideObject, downloadBytes: downloadBytes,
         effectiveTrainerGrade: effectiveTrainerGrade, togglePause: togglePause, renderProfile: renderProfile,
         applyGearPreset: applyGearPreset, setMapFollow: setMapFollow, fitCourse: fitCourse, applyTileStyle: applyTileStyle,
+        setAutoPause: setAutoPause, currentPedalSample: currentPedalSample, updatePedalUI: updatePedalUI,
         getLogText: logPlainText, getProfGeom: function () { return profGeom; }
       }
     };
