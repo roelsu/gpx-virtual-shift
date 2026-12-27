@@ -4096,7 +4096,7 @@ function initApp() {
     var ftp = wkEffectiveFtp(), bias = settings.wkBias;
     var maxRatio = 0, i;
     for (i = 0; i < blocks.length; i++) maxRatio = Math.max(maxRatio, blocks[i].powerHigh, blocks[i].powerLow);
-    var maxW = Math.max(maxRatio * ftp * bias / 100, settings.wkMaxW, 100) * 1.12;
+    var maxW = Math.max(maxRatio * ftp * bias / 100, settings.wkMaxW, ftp, 100) * 1.12;
     var plotH = H - padT - padB, plotW = W - padL - padR, base = padT + plotH;
     var xOf = function (sec) { return padL + (sec / total) * plotW; };
     var yOf = function (w) { return padT + (1 - Math.min(1, w / maxW)) * plotH; };
