@@ -266,7 +266,7 @@
   .wk-bias-btn.plus { background: linear-gradient(180deg, #3b2a12, #26190a); border-color: #5a3f17; color: #fde68a; }
   .wk-bias-btn:active { transform: scale(.96); }
   .wk-hint { font-size: 12px; color: #7d93a8; line-height: 1.5; }
-  .wk-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 10px; height: 100%; min-width: 0; }
+  .wk-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: 1fr 1fr; gap: 10px; height: 100%; min-width: 0; }
   .wk-metric { position: relative; background: rgba(8, 13, 19, .58); border: 1px solid #182533; border-radius: 17px; padding: 11px 14px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; min-height: 96px; overflow: hidden; min-width: 0; }
   .wk-metric .v { display: flex; align-items: baseline; gap: 5px; font-variant-numeric: tabular-nums; min-width: 0; white-space: nowrap; }
   .wk-metric .v b { font-size: clamp(30px, 4vw, 46px); font-weight: 760; line-height: 1; letter-spacing: -.02em; }
@@ -276,6 +276,9 @@
   .wk-metric.cadence .v b { color: #7dd3fc; }
   .wk-metric.hr .v b { color: #fca5a5; }
   .wk-metric.total .v b { color: #6ee7b7; }
+  /* v10: 워크아웃 속도·누적 거리 카드 (숫자 4~5글자 + 단위가 3열 타일 안에 들어가도록 살짝 작게) */
+  .wk-metric.speed .v b { color: #a5b4fc; font-size: clamp(26px, 3.4vw, 40px); }
+  .wk-metric.distance .v b { color: #5eead4; font-size: clamp(26px, 3.4vw, 40px); }
   .wk-export-bar { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; justify-content: space-between; }
   .wk-export-bar .group { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
   .wk-status { font-size: 12.5px; font-weight: 650; color: #94a3b8; font-variant-numeric: tabular-nums; }
@@ -571,8 +574,10 @@
         <div class="wk-metrics">
           <div class="wk-metric power"><span class="label">현재 파워</span><div class="v"><b id="wkPower">0</b><small>W</small></div><div class="foot" id="wkPowerDelta">목표 대비 ±0W</div></div>
           <div class="wk-metric cadence"><span class="label">케이던스</span><div class="v"><b id="wkCadence">0</b><small>rpm</small></div><div class="foot" id="wkCadenceHint">권장 없음</div></div>
+          <div class="wk-metric speed"><span class="label">속도</span><div class="v"><b id="wkSpeed">0.0</b><small>km/h</small></div><div class="foot" id="wkSpeedHint">평지 가상 속도</div></div>
           <div class="wk-metric hr"><span class="label">심박</span><div class="v"><b id="wkHr">--</b><small>bpm</small></div><div class="foot" id="wkHrAvg">평균 --</div></div>
           <div class="wk-metric total"><span class="label">전체 남은 시간</span><div class="v"><b id="wkTotalLeft">00:00</b></div><div class="foot" id="wkProgress">진행률 0% · 00:00 경과</div></div>
+          <div class="wk-metric distance"><span class="label">누적 거리</span><div class="v"><b id="wkDist">0.00</b><small>km</small></div><div class="foot" id="wkDistHint">가상 주행 거리</div></div>
         </div>
       </div>
     </section>
@@ -687,12 +692,13 @@
         <li><b>구간 스킵</b>: <b>다음 구간 ›</b> / <b>‹ 이전 구간</b> (키보드 → / ← · Click V2 Y / A). 마지막 구간에서 다음을 누르면 워크아웃이 종료됩니다. Click V2 <b>Z</b> = 일시정지/재개.</li>
         <li><b>ERG 전송</b>: 트레이너에 <b>FTMS Control Point(0x2AD9) Set Target Power(0x05)</b>가 있으면 그 표준 경로를, 없으면 <b>Zwift HubCommand PowerTarget(0x04, field 3 = 와트 varint)</b>를 씁니다. 상단 <b>ERG ON/OFF</b>를 끄면 목표 전송을 멈추고 트레이너를 Simulation(평지)으로 돌립니다. 전송한 바이트는 BLE 디버그 로그에서 볼 수 있습니다.</li>
         <li><b>페달링 감지·자동 일시정지</b>(v8)는 워크아웃 탭에도 그대로 적용됩니다. 시뮬레이션 모드에서는 <b>🚴 페달링 (시뮬)</b> 버튼이 현재 목표 파워 근처의 가상 파워를 만들어 흐름을 바로 시험할 수 있습니다.</li>
+        <li><b>속도·누적 거리</b>: 워크아웃 화면의 지표 카드에 실시간 <b>속도(km/h)</b>와 <b>누적 거리(km)</b>가 표시됩니다. 평지(0%) 가상 주행 모델로 계산한 값을 그대로 쓰며, <b>.fit/.tcx/.csv</b> 기록의 속도·거리와 같은 값입니다(일시정지 중에는 거리가 멈추고 속도는 0으로 줄어듭니다).</li>
         <li>워크아웃 기록은 위치 없이 파워·케이던스·심박·가상 거리(평지 주행 모델)로 저장되며, <b>.fit</b>는 Garmin FIT SDK 검증을 통과하는 Activity 파일로 만들어집니다.</li>
       </ul>
     </div>
   </details>
 
-  <footer class="foot">개인용 프로토타입 v9 · 지도 Leaflet + Esri/OpenStreetMap 타일 (오프라인 SVG 경로 폴백) · 게임·BLE 프로토콜은 외부 라이브러리 없음 · 페이지를 닫으면 연결이 끊깁니다</footer>
+  <footer class="foot">개인용 프로토타입 v10 · 지도 Leaflet + Esri/OpenStreetMap 타일 (오프라인 SVG 경로 폴백) · 게임·BLE 프로토콜은 외부 라이브러리 없음 · 페이지를 닫으면 연결이 끊깁니다</footer>
 </div>
 <noscript><div style="padding:20px;color:#fbbf24">이 앱은 JavaScript가 필요합니다.</div></noscript>
 
@@ -1528,6 +1534,17 @@ const Core = (function () {
     var p2 = function (n) { return n < 10 ? '0' + n : '' + n; };
     return h > 0 ? h + ':' + p2(m) + ':' + p2(ss) : p2(m) + ':' + p2(ss);
   }
+  // v10: 워크아웃(ERG) 화면 표시용 — 기록 샘플(speedKmh = wk.speed*3.6, dist = wk.distance)과 같은 값·같은 반올림
+  function formatSpeedKmh(speedMs) {
+    var v = Number(speedMs);
+    if (!isFinite(v) || v < 0) v = 0;
+    return (v * 3.6).toFixed(1);
+  }
+  function formatDistanceKm(distM) {
+    var v = Number(distM);
+    if (!isFinite(v) || v < 0) v = 0;
+    return (v / 1000).toFixed(2);
+  }
   function xmlEscape(s) {
     return String(s).replace(/[&<>"']/g, function (c) {
       return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&apos;';
@@ -2329,7 +2346,7 @@ const Core = (function () {
     // physics / format
     GRAVITY: GRAVITY, CW_A: CW_A, CRR: CRR, WHEEL_CIRCUMFERENCE: WHEEL_CIRCUMFERENCE,
     dragForce: dragForce, stepSpeed: stepSpeed, cadenceFor: cadenceFor,
-    formatGrade: formatGrade, formatTime: formatTime, xmlEscape: xmlEscape,
+    formatGrade: formatGrade, formatTime: formatTime, formatSpeedKmh: formatSpeedKmh, formatDistanceKm: formatDistanceKm, xmlEscape: xmlEscape,
     buildTCX: buildTCX, buildCSV: buildCSV,
     // FIT
     buildFit: buildFit, fitCrc16: fitCrc16, fitSeconds: fitSeconds, fitSemicircles: fitSemicircles, fitSummarize: fitSummarize,
@@ -4205,6 +4222,9 @@ function initApp() {
     setText($('wkPowerDelta'), '목표 대비 ' + (dw > 0 ? '+' : dw < 0 ? '−' : '±') + Math.abs(dw) + 'W');
     setText($('wkCadence'), String(Math.round(wk.cadence)));
     setText($('wkCadenceHint'), (b && b.cadence && isFinite(b.cadence)) ? ('권장 ' + Math.round(b.cadence) + ' rpm') : '권장 없음');
+    // v10: 실시간 속도·누적 거리 — stepWorkout() 이 기록 샘플에 넣는 wk.speed / wk.distance 를 그대로 표시
+    setText($('wkSpeed'), Core.formatSpeedKmh(wk.speed));
+    setText($('wkDist'), Core.formatDistanceKm(wk.distance));
     setText($('wkHr'), wk.hr > 0 ? String(Math.round(wk.hr)) : '--');
     setText($('wkHrAvg'), wk.hrCount > 0 ? ('평균 ' + Math.round(wk.hrSum / wk.hrCount) + ' bpm') : '평균 --');
     setText($('wkTotalLeft'), Core.formatTime(Math.ceil(at.totalRemaining)));
@@ -4414,9 +4434,16 @@ function initApp() {
       return false;
     }
   }
+  // v10: 저장 직전, 마지막 1초 샘플 이후의 현재 상태(화면에 보이는 속도·거리와 같은 값)를 마지막 샘플로 확정
+  function flushWorkoutSampleForSave() {
+    if (state.tab !== 'workout' || !wk.samples.length) return;
+    var last = wk.samples[wk.samples.length - 1];
+    if (wk.elapsed > 0 && (wk.elapsed - last.t) >= 0.2) pushWkSample();
+  }
   function saveTCX() {
     if (!activeSamples().length) { toast('저장할 라이딩 기록이 아직 없습니다'); return; }
     try {
+      flushWorkoutSampleForSave();
       var ride = buildRideObject();
       var tcx = Core.buildTCX(ride);
       var name = 'gpx-virtual-shift-' + timestampForFile() + '.tcx';
@@ -4429,6 +4456,7 @@ function initApp() {
   function saveFIT() {
     if (!activeSamples().length) { toast('저장할 라이딩 기록이 아직 없습니다'); return; }
     try {
+      flushWorkoutSampleForSave();
       var ride = buildRideObject();
       var fit = Core.buildFit(ride);
       var name = 'gpx-vshift-' + timestampForFile() + '.fit';
@@ -4443,6 +4471,7 @@ function initApp() {
   function saveCSV() {
     if (!activeSamples().length) { toast('저장할 라이딩 기록이 아직 없습니다'); return; }
     try {
+      flushWorkoutSampleForSave();
       var csv = Core.buildCSV(buildRideObject());
       var name = 'gpx-virtual-shift-' + timestampForFile() + '.csv';
       if (downloadText(name, '\ufeff' + csv, 'text/csv;charset=utf-8')) {
