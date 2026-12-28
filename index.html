@@ -77,7 +77,7 @@
   .file-pick > .btn { pointer-events: none; }
   .file-pick-input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; font-size: 0; z-index: 3; }
   /* v11: GitHub 보관함(library.json) 선택 드롭다운 + 새로고침 — 컨트롤 바에 컴팩트하게 */
-  .lib-select { height: 38px; width: 196px; max-width: 46vw; padding: 0 26px 0 11px; border-radius: 11px; border: 1px solid #263a4e; background: #152130 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239fb3c6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; -webkit-appearance: none; appearance: none; transition: border-color .15s, background-color .15s; }
+  .lib-select { height: 38px; width: 172px; max-width: 46vw; padding: 0 26px 0 11px; border-radius: 11px; border: 1px solid #263a4e; background: #152130 url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239fb3c6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 9px center; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; cursor: pointer; -webkit-appearance: none; appearance: none; transition: border-color .15s, background-color .15s; }
   .lib-select:hover { border-color: #3b5a79; background-color: #18283b; }
   .lib-select:disabled { opacity: .55; cursor: default; }
   .lib-select:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
@@ -4259,7 +4259,7 @@ function initApp() {
     if (!sel) return;
     var entries = kind === 'workout' ? library.workouts : library.courses;
     var placeholder = entries.length ? '📚 보관함'
-      : (library.loading ? '📚 보관함 (불러오는 중…)' : (library.error && !library.loaded ? '📚 보관함 (오프라인)' : '📚 보관함 (비어 있음)'));
+      : (library.loading ? '📚 보관함 (불러오는 중)' : (library.error && !library.loaded ? '📚 보관함 (오프라인)' : '📚 보관함 (비어 있음)'));
     while (sel.firstChild) sel.removeChild(sel.firstChild);
     var ph = document.createElement('option');
     ph.value = ''; ph.textContent = placeholder;
