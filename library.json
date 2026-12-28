@@ -1,8 +1,17 @@
 {
   "version": 1,
-  "updated": "2026-12-28",
+  "updated": "2026-12-29",
   "courses": [],
   "workouts": [
+    {
+      "id": "build-sst-68m",
+      "name": "Build SST 68m - 2×20m (max 200W)",
+      "file": "workouts/Build_SST_68m.zwo",
+      "durationSec": 4080,
+      "tss": 65,
+      "ftp": 227,
+      "date": "2026-12-29"
+    },
     {
       "id": "build-tempo-66m",
       "name": "Build Tempo 66m - 3×16m (+20W Surge)",

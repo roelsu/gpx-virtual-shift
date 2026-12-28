@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workout_file>
+    <author>Vanilla</author>
+    <name>Build SST 68m - 2×20m (max 200W)</name>
+    <description>SST 2×20m (185/195/200/195W) · max 200W · 케이던스 자유 (2026-12-29)</description>
+    <sportType>bike</sportType>
+    <ftpOverride>227</ftpOverride>
+    <tags/>
+    <workout>
+        <Warmup PowerHigh="0.748" PowerLow="0.44" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.617" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.815" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.859" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.881" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.859" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.595" Duration="480"/>
+        <SteadyState show_avg="1" Power="0.815" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.859" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.881" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.859" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.639" Duration="300"/>
+        <Cooldown PowerHigh="0.44" PowerLow="0.639" Duration="300"/>
+    </workout>
+</workout_file>
