@@ -284,6 +284,8 @@
   .wk-metric.cadence .v b { color: #7dd3fc; }
   .wk-metric.hr .v b { color: #fca5a5; }
   .wk-metric.total .v b { color: #6ee7b7; }
+  /* v11: HH:MM:SS(7자) 전체 남은 시간이 1024px 가로 타일 안에 들어오도록 속도·거리와 같은 3.4vw 스케일 */
+  .wk-metric.total .v b { font-size: clamp(24px, 3.4vw, 46px); }
   /* v10: 워크아웃 속도·누적 거리 카드 (숫자 4~5글자 + 단위가 3열 타일 안에 들어가도록 살짝 작게) */
   .wk-metric.speed .v b { color: #a5b4fc; font-size: clamp(26px, 3.4vw, 40px); }
   .wk-metric.distance .v b { color: #5eead4; font-size: clamp(26px, 3.4vw, 40px); }
