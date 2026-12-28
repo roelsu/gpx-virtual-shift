@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workout_file>
+    <author>Hak Il Lee</author>
+    <name>Build SST 63m - 3×15m (max 200W)</name>
+    <sportType>bike</sportType>
+    <ftpOverride>227</ftpOverride>
+    <tags/>
+    <workout>
+        <Warmup PowerHigh="0.748" PowerLow="0.44" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.837" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.881" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.859" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.704" Duration="240"/>
+        <SteadyState show_avg="1" Power="0.837" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.881" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.859" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.704" Duration="240"/>
+        <SteadyState show_avg="1" Power="0.837" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.881" Duration="300"/>
+        <SteadyState show_avg="1" Power="0.859" Duration="300"/>
+        <Cooldown PowerHigh="0.44" PowerLow="0.704" Duration="300"/>
+    </workout>
+</workout_file>

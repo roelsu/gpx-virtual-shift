@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "updated": "2026-12-28",
+  "courses": [],
+  "workouts": [
+    {
+      "id": "build-tempo-66m",
+      "name": "Build Tempo 66m - 3×16m (+20W Surge)",
+      "file": "workouts/Build_Tempo_66m.zwo",
+      "durationSec": 3960,
+      "tss": 61,
+      "ftp": 227,
+      "date": "2026-12-28"
+    },
+    {
+      "id": "build-sst-63m",
+      "name": "Build SST 63m - 3×15m (max 200W)",
+      "file": "workouts/Build_SST_63m.zwo",
+      "durationSec": 3780,
+      "tss": 68,
+      "ftp": 227,
+      "date": "2026-12-27"
+    }
+  ]
+}
